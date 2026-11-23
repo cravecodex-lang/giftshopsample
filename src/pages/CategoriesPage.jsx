@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ChevronLeft,
@@ -13,23 +13,104 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AccountAuthModal from '../components/AccountAuthModal';
 import CartDrawer from '../components/CartDrawer';
 import Logo from '../components/Logo';
-import PersonalizedMegaMenu from '../components/PersonalizedMegaMenu';
 import QuickViewModal from '../components/QuickViewModal';
 import SearchOverlay from '../components/SearchOverlay';
 import WishlistDrawer from '../components/WishlistDrawer';
 import { contactConfig } from '../data/contactConfig';
-import { personalizedProducts } from '../data/personalizedData';
+import { personalizedCategories, personalizedProducts } from '../data/personalizedData';
 import { getProductImage } from '../data/productImages';
 import './CategoriesPage.css';
+
+const farewellAudiences = [
+  'Friends Farewell Gifts',
+  'Office Colleague Gifts',
+  'Teacher Farewell Gifts',
+  'Student Farewell Gifts',
+  'Retirement Gifts',
+  'Customized Memory Frames',
+  'Group Farewell Gifts',
+];
+
+const returnGiftOccasions = [
+  'Birthday',
+  'Wedding',
+  'Baby Shower',
+  'Housewarming',
+  'Engagement',
+  'Corporate',
+  'School Event',
+];
+
+const categoryImageCards = [
+  {
+    id: 'happy-married-life-plaque',
+    title: 'Golden Happy Married Life Plaque',
+    subtitle: 'A keepsake for a favourite moment.',
+    image: '/Golden%20Happy%20Married%20Life%20Plaque.png',
+    productIds: ['personalized-photo-frame', 'collection-photo-frame'],
+  },
+  {
+    id: 'crystal-keepsake-lamp',
+    title: 'Personalized Crystal Baby Keepsake Lamp',
+    subtitle: 'A soft glow for a precious memory.',
+    image: '/Personalized%20Crystal%20Baby%20Keepsake%20Lamp.png',
+    productIds: ['personalized-crystal-lamp', 'collection-crystal-led'],
+  },
+  {
+    id: 'portrait-photo-mug',
+    title: 'Personalized Portrait Photo Mug',
+    subtitle: 'Keep a favourite face close every day.',
+    image: '/Personalized%20Portrait%20Photo%20Mug.png',
+    productIds: ['personalized-photo-mug'],
+  },
+  {
+    id: 'photo-clock-set',
+    title: 'Personalized Photo Clock Set',
+    subtitle: 'Make a favourite photo part of every day.',
+    image: '/personalized-photo-clock-set.png',
+    productIds: ['collection-photo-clock'],
+  },
+  {
+    id: 'moon-led-lamp',
+    title: 'Romantic Crescent Moon LED Lamp',
+    subtitle: 'A little light for a meaningful story.',
+    image: '/Romantic%20Crescent%20Moon%20LED%20Lamp.png',
+    productIds: ['anniversary-moon-lamp', 'collection-moon-lamp'],
+  },
+  {
+    id: 'photo-album-keychain',
+    title: 'Romantic Mini Photo Album Keychain',
+    subtitle: 'Carry your favourite memories anywhere.',
+    image: '/Romantic%20Mini%20Photo%20Album%20Keychain.png',
+    productIds: ['name-photo-keychain', 'collection-keychain'],
+  },
+  {
+    id: 'silver-heart-locket',
+    title: 'Silver Heart Locket on Green Grass',
+    subtitle: 'A little keepsake made for two.',
+    image: '/Silver%20Heart%20Locket%20on%20Green%20Grass.png',
+    productIds: ['couple-story-frame'],
+  },
+];
+
+const allPersonalizedCategory = {
+  id: 'all-personalized',
+  title: 'All Personalized Gifts',
+  subtitle: 'Browse the full personalized collection.',
+  productIds: personalizedProducts.map((product) => product.id),
+};
 
 const navigationLinks = [
   { label: 'Home', to: '/' },
   { label: 'Categories', to: '/categories' },
-  { label: 'Personalized', to: '/#featured-products' },
+  { label: 'Relationship', to: '/personalized?category=couple-gifts' },
+  { label: 'Farewell Gifts', to: '/categories?category=farewell-gifts#gift-categories' },
+  { label: 'Hampers', to: '/categories?category=hampers#gift-categories' },
+  { label: 'Return Gifts', to: '/categories?category=return-gifts#gift-categories' },
   { label: 'Contact Us', to: '/contact' },
 ];
 
@@ -103,7 +184,7 @@ function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onVi
 }
 
 function CategoriesPage({
-  products,
+  products: initialProducts,
   homeCategories,
   cartItems,
   cartCount,
@@ -126,19 +207,86 @@ function CategoriesPage({
   onCloseProduct,
 }) {
   const prefersReducedMotion = useReducedMotion();
+  const location = useLocation();
+  const navigate = useNavigate();
   const carouselRef = useRef(null);
   const productSectionRef = useRef(null);
-  const [selectedCategoryId, setSelectedCategoryId] = useState(homeCategories[0]?.id);
+  const [selectedCategoryId, setSelectedCategoryId] = useState(categoryImageCards[0].id);
   const [sortBy, setSortBy] = useState('popularity');
   const [visibleCount, setVisibleCount] = useState(4);
+  const [catalogProducts, setCatalogProducts] = useState(initialProducts);
+  const [catalogError, setCatalogError] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [hamperItemIds, setHamperItemIds] = useState([]);
+  const [hamperPackaging, setHamperPackaging] = useState('Blue gift box');
+  const [hamperCard, setHamperCard] = useState('Thank-you card');
+  const [hamperMessage, setHamperMessage] = useState('');
+  const [hamperError, setHamperError] = useState('');
+  const [bulkQuantity, setBulkQuantity] = useState('1');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const selectedCategory = homeCategories.find((category) => category.id === selectedCategoryId) ?? homeCategories[0];
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/products?catalog=all', { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('The product catalog could not be loaded.');
+        const catalog = await response.json();
+        if (!Array.isArray(catalog.items)) throw new Error('The product catalog response was invalid.');
+        setCatalogProducts(catalog.items);
+        setCatalogError('');
+      })
+      .catch((error) => {
+        if (error.name === 'AbortError') return;
+        console.error('Product catalog request failed.', error);
+        setCatalogError('The live catalog is unavailable. Showing the saved products for now.');
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const categoryId = new URLSearchParams(location.search).get('category');
+    const productCategoryId = categoryId?.startsWith('product-category-')
+      ? categoryId.slice('product-category-'.length)
+      : '';
+    if (productCategoryId && personalizedCategories.some((category) => category.id === productCategoryId)) {
+      setSelectedCategoryId(`product-category-${productCategoryId}`);
+      return;
+    }
+    if (categoryId && (
+      homeCategories.some((category) => category.id === categoryId)
+      || categoryImageCards.some((category) => category.id === categoryId)
+      || categoryId === allPersonalizedCategory.id
+    )) {
+      setSelectedCategoryId(categoryId);
+    }
+  }, [homeCategories, location.search]);
+
+  const selectedProductCategory = personalizedCategories.find(
+    (category) => selectedCategoryId === `product-category-${category.id}`,
+  );
+  const selectedCategory = selectedCategoryId === allPersonalizedCategory.id
+    ? allPersonalizedCategory
+    : selectedProductCategory
+      ?? categoryImageCards.find((category) => category.id === selectedCategoryId)
+    ?? homeCategories.find((category) => category.id === selectedCategoryId)
+    ?? categoryImageCards[0];
   const categoryProducts = useMemo(() => {
-    const allowedIds = homeCategories.find((category) => category.id === selectedCategoryId)?.productIds ?? [];
-    const matches = products.filter((product) => allowedIds.includes(product.id));
+    const allowedIds = selectedCategory?.productIds ?? [];
+    const minValue = minPrice === '' ? null : Number(minPrice);
+    const maxValue = maxPrice === '' ? null : Number(maxPrice);
+    const matches = catalogProducts.filter((product) => {
+      const matchesCategory = selectedProductCategory
+        ? product.categoryId === selectedProductCategory.id || product.menuCategoryId === selectedProductCategory.id
+        : allowedIds.includes(product.id);
+      if (!matchesCategory) return false;
+      if (minValue !== null && product.price < minValue) return false;
+      if (maxValue !== null && product.price > maxValue) return false;
+      return true;
+    });
     const sourceOrder = new Map(matches.map((product, index) => [product.id, index]));
 
     return matches.sort((first, second) => {
@@ -160,18 +308,18 @@ function CategoriesPage({
       return getPopularity(second) - getPopularity(first)
         || sourceOrder.get(first.id) - sourceOrder.get(second.id);
     });
-  }, [homeCategories, products, selectedCategoryId, sortBy]);
+  }, [catalogProducts, maxPrice, minPrice, selectedCategory, selectedProductCategory, sortBy]);
 
   const searchResults = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
-    const searchableProducts = [...products, ...personalizedProducts];
+    const searchableProducts = [...catalogProducts, ...personalizedProducts];
     const matches = !query
       ? searchableProducts.slice(0, 6)
       : searchableProducts.filter((product) =>
         `${product.name} ${product.category} ${product.badge ?? ''}`.toLowerCase().includes(query),
       );
     return matches.map((product) => ({ ...product, image: getProductImage(product) }));
-  }, [products, searchTerm]);
+  }, [catalogProducts, searchTerm]);
 
   const displayWishlistProducts = useMemo(
     () => wishlistProducts.map((product) => ({ ...product, image: getProductImage(product) })),
@@ -189,9 +337,49 @@ function CategoriesPage({
     });
   };
 
+  const selectedHamperProducts = categoryProducts.filter((product) => hamperItemIds.includes(product.id));
+  const hamperTotal = selectedHamperProducts.reduce((total, product) => total + product.price, 0);
+
+  const handleHamperEnquiry = (event) => {
+    event.preventDefault();
+    if (!selectedHamperProducts.length) {
+      setHamperError('Choose at least one gift to build your hamper.');
+      return;
+    }
+
+    const itemNames = selectedHamperProducts.map((product) => product.name).join(', ');
+    navigate('/contact', {
+      state: {
+        prefillSubject: 'Personalized gift enquiry',
+        prefillMessage: [
+          'I would like to enquire about building a custom hamper.',
+          `Selected gifts: ${itemNames}.`,
+          `Packaging: ${hamperPackaging}.`,
+          `Greeting card: ${hamperCard}.`,
+          `Personal message: ${hamperMessage.trim() || 'Please help me write one.'}`,
+        ].join('\n'),
+      },
+    });
+  };
+
+  const handleBulkEnquiry = (event) => {
+    event.preventDefault();
+    const quantity = Number(bulkQuantity);
+    if (!Number.isInteger(quantity) || quantity < 1) return;
+
+    navigate('/contact', {
+      state: {
+        prefillSubject: 'Bulk gifting',
+        prefillMessage: `I would like a quantity-based quote for ${quantity} return gifts.`,
+      },
+    });
+  };
+
   const handleCategorySelect = (categoryId) => {
     setSelectedCategoryId(categoryId);
     setVisibleCount(4);
+    setMinPrice('');
+    setMaxPrice('');
     productSectionRef.current?.scrollIntoView({
       behavior: prefersReducedMotion ? 'auto' : 'smooth',
       block: 'start',
@@ -217,18 +405,14 @@ function CategoriesPage({
 
           <div className="hidden items-center gap-8 lg:flex">
             {navigationLinks.map((link) => (
-              link.label === 'Personalized' ? (
-                <PersonalizedMegaMenu key={link.label} />
-              ) : (
-                <Link
-                  key={link.label}
-                  to={link.to}
-                  className={`group relative text-sm font-medium tracking-[0.02em] transition hover:text-[#B9D9F5] ${link.label === 'Categories' ? 'text-[#B9D9F5]' : 'text-white'}`}
-                >
-                  {link.label}
-                  <span className={`absolute -bottom-1 left-0 h-px w-full origin-left bg-[#B9D9F5] transition-transform duration-300 ${link.label === 'Categories' ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`} />
-                </Link>
-              )
+              <Link
+                key={link.label}
+                to={link.to}
+                className={`group relative text-sm font-medium tracking-[0.02em] transition hover:text-[#B9D9F5] ${link.label === 'Categories' ? 'text-[#B9D9F5]' : 'text-white'}`}
+              >
+                {link.label}
+                <span className={`absolute -bottom-1 left-0 h-px w-full origin-left bg-[#B9D9F5] transition-transform duration-300 ${link.label === 'Categories' ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`} />
+              </Link>
             ))}
           </div>
 
@@ -263,13 +447,9 @@ function CategoriesPage({
             >
               <div className="space-y-4">
                 {navigationLinks.map((link) => (
-                  link.label === 'Personalized' ? (
-                    <PersonalizedMegaMenu key={link.label} mobile onNavigate={() => setMenuOpen(false)} />
-                  ) : (
-                    <Link key={link.label} to={link.to} onClick={() => setMenuOpen(false)} className="block text-base font-medium text-white">
-                      {link.label}
-                    </Link>
-                  )
+                  <Link key={link.label} to={link.to} onClick={() => setMenuOpen(false)} className="block text-base font-medium text-white">
+                    {link.label}
+                  </Link>
                 ))}
               </div>
             </motion.div>
@@ -278,20 +458,10 @@ function CategoriesPage({
       </header>
 
       <main className="pt-[112px] sm:pt-[124px]">
-        <section className="mx-auto max-w-7xl px-4 pb-8 pt-5 sm:pb-12 sm:pt-8 lg:px-8">
+        <div className="sr-only">
           <h1 className="sr-only">Gifts for Every Special Moment</h1>
           <p className="sr-only">Make every celebration memorable with thoughtful and personalised gifts.</p>
-          <div className="overflow-hidden rounded-[28px] border border-[#d9e8f6] bg-white shadow-[0_28px_90px_rgba(21,59,96,0.1)] sm:rounded-[36px]">
-            <motion.img
-              initial={prefersReducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.7, ease: 'easeOut' }}
-              src="/categories-banner.png"
-              alt="Categories — Find the Perfect Gift for Every Occasion. A sky-blue gift box with a golden bow."
-              className="block h-auto w-full"
-            />
-          </div>
-        </section>
+        </div>
 
         <section id="gift-categories" className="overflow-hidden bg-white py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-7xl px-4 lg:px-8">
@@ -313,7 +483,7 @@ function CategoriesPage({
 
             <div className="relative">
               <div ref={carouselRef} className="gift-category-carousel-track flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-5 sm:gap-6">
-                {homeCategories.map((category, index) => (
+                {categoryImageCards.map((category, index) => (
                   <motion.button
                     key={category.id}
                     type="button"
@@ -352,17 +522,77 @@ function CategoriesPage({
           </div>
         </section>
 
+        <section className="bg-white py-10 sm:py-14">
+          <div className="mx-auto max-w-7xl px-4 lg:px-8">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#7890A2]">Find their kind of special</p>
+                <h2 className="mt-2 font-display text-3xl text-[#153B60] sm:text-4xl">Shop by Category</h2>
+              </div>
+              <button type="button" onClick={() => handleCategorySelect(allPersonalizedCategory.id)} className="text-sm font-semibold text-[#456B87] hover:text-[#153B60]">
+                View all gifts
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+              {personalizedCategories.map((category) => {
+                const isSelected = selectedProductCategory?.id === category.id;
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    onClick={() => handleCategorySelect(`product-category-${category.id}`)}
+                    aria-pressed={isSelected}
+                    className={`group h-full overflow-hidden rounded-[20px] border bg-[#F8FAFC] text-left transition hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(21,59,96,0.12)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8B779] ${isSelected ? 'border-[#153B60] ring-2 ring-[#153B60]/10' : 'border-[#E2EAF0]'}`}
+                  >
+                    <div className="aspect-[4/3] overflow-hidden">
+                      <img src={category.image} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                    </div>
+                    <div className="p-3">
+                      <span className="block text-xs font-semibold leading-4 text-[#153B60] sm:text-sm">{category.title}</span>
+                      <span className="mt-1 hidden text-[10px] leading-4 text-[#71869A] xl:block">{category.description}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
         <section ref={productSectionRef} id="category-gifts" className="mx-auto max-w-7xl scroll-mt-28 px-4 py-12 sm:py-16 lg:px-8 lg:py-20">
           <div className="mb-7 flex flex-col gap-5 sm:mb-9 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#7b98b0] sm:text-xs">Curated for your choice</p>
               <h2 className="mt-2 font-display text-3xl text-[#153B60] sm:text-4xl">{selectedCategory.title}</h2>
-              <p className="mt-2 text-sm text-[#69839a]">{selectedCategory.subtitle}</p>
+              <p className="mt-2 text-sm text-[#69839a]">{selectedCategory.subtitle ?? selectedCategory.description}</p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
               <p className="text-sm font-medium text-[#526f88]">
                 <span className="font-semibold text-[#153b60]">{categoryProducts.length}</span> {categoryProducts.length === 1 ? 'thoughtful gift' : 'thoughtful gifts'}
               </p>
+              <label className="flex items-center gap-2 rounded-full border border-[#d9e8f6] bg-white px-3 py-2 text-xs text-[#526f88] shadow-sm">
+                <span>Min ₹</span>
+                <input
+                  type="number"
+                  min="0"
+                  inputMode="numeric"
+                  value={minPrice}
+                  onChange={(event) => { setMinPrice(event.target.value); setVisibleCount(4); }}
+                  aria-label="Minimum price"
+                  className="w-16 bg-transparent font-semibold text-[#153b60] outline-none"
+                />
+              </label>
+              <label className="flex items-center gap-2 rounded-full border border-[#d9e8f6] bg-white px-3 py-2 text-xs text-[#526f88] shadow-sm">
+                <span>Max ₹</span>
+                <input
+                  type="number"
+                  min="0"
+                  inputMode="numeric"
+                  value={maxPrice}
+                  onChange={(event) => { setMaxPrice(event.target.value); setVisibleCount(4); }}
+                  aria-label="Maximum price"
+                  className="w-16 bg-transparent font-semibold text-[#153b60] outline-none"
+                />
+              </label>
               <label className="flex items-center gap-2 rounded-full border border-[#d9e8f6] bg-white px-3 py-2 text-xs text-[#526f88] shadow-sm">
                 <span className="whitespace-nowrap">Sort by</span>
                 <select value={sortBy} onChange={(event) => { setSortBy(event.target.value); setVisibleCount(4); }} className="max-w-[155px] bg-transparent font-semibold text-[#153b60] outline-none">
@@ -374,6 +604,131 @@ function CategoriesPage({
               </label>
             </div>
           </div>
+
+          {catalogError ? (
+            <p role="status" className="mb-5 rounded-xl border border-[#E8D8B8] bg-[#FFF9EC] px-4 py-3 text-sm text-[#725B31]">
+              {catalogError}
+            </p>
+          ) : null}
+
+          {selectedCategoryId === 'farewell-gifts' ? (
+            <div className="mb-8 rounded-[26px] border border-[#D9E8F6] bg-white p-5 shadow-[0_14px_38px_rgba(21,59,96,0.06)] sm:p-7">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7B98B0]">A thoughtful goodbye</p>
+                  <h3 className="mt-2 font-display text-2xl text-[#153B60]">Farewell gifts for every next chapter</h3>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {farewellAudiences.map((audience) => (
+                      <span key={audience} className="rounded-full border border-[#D9E8F6] bg-[#F7FBFF] px-3 py-1.5 text-xs text-[#456B87]">{audience}</span>
+                    ))}
+                  </div>
+                </div>
+                <Link
+                  to="/contact"
+                  state={{ prefillSubject: 'Bulk gifting', prefillMessage: 'I would like to enquire about bulk farewell gifts.' }}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#153B60] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#214D73]"
+                >
+                  Bulk order enquiry
+                </Link>
+              </div>
+            </div>
+          ) : null}
+
+          {selectedCategoryId === 'hampers' ? (
+            <form onSubmit={handleHamperEnquiry} className="mb-8 rounded-[26px] border border-[#D9E8F6] bg-white p-5 shadow-[0_14px_38px_rgba(21,59,96,0.06)] sm:p-7">
+              <div className="mb-5">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7B98B0]">Made around your favourites</p>
+                <h3 className="mt-2 font-display text-2xl text-[#153B60]">Build Your Own Hamper</h3>
+                <p className="mt-2 text-sm leading-6 text-[#69839A]">Choose gifts, packaging, a greeting card, and the message you want us to include.</p>
+              </div>
+
+              <fieldset>
+                <legend className="mb-3 text-sm font-semibold text-[#234B6B]">Choose hamper items</legend>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {categoryProducts.slice(0, 9).map((product) => (
+                    <label key={product.id} className="flex items-start gap-3 rounded-xl border border-[#E2EAF0] bg-[#F8FBFE] p-3 text-sm text-[#456B87]">
+                      <input
+                        type="checkbox"
+                        checked={hamperItemIds.includes(product.id)}
+                        onChange={(event) => {
+                          setHamperError('');
+                          setHamperItemIds((current) => event.target.checked
+                            ? [...current, product.id]
+                            : current.filter((id) => id !== product.id));
+                        }}
+                        className="mt-1 accent-[#153B60]"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium text-[#153B60]">{product.name}</span>
+                        <span className="mt-1 block">₹{product.price.toLocaleString('en-IN')}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <label className="text-sm font-medium text-[#234B6B]">
+                  Packaging
+                  <select value={hamperPackaging} onChange={(event) => setHamperPackaging(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#D5E1EA] bg-white px-3 text-sm text-[#153B60]">
+                    <option>Blue gift box</option>
+                    <option>Premium hamper basket</option>
+                    <option>Reusable keepsake box</option>
+                  </select>
+                </label>
+                <label className="text-sm font-medium text-[#234B6B]">
+                  Greeting card
+                  <select value={hamperCard} onChange={(event) => setHamperCard(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#D5E1EA] bg-white px-3 text-sm text-[#153B60]">
+                    <option>Thank-you card</option>
+                    <option>Birthday card</option>
+                    <option>Anniversary card</option>
+                    <option>Blank card</option>
+                  </select>
+                </label>
+              </div>
+
+              <label className="mt-4 block text-sm font-medium text-[#234B6B]">
+                Personal message
+                <textarea value={hamperMessage} onChange={(event) => setHamperMessage(event.target.value)} maxLength={300} rows={3} className="mt-2 w-full resize-y rounded-xl border border-[#D5E1EA] bg-white px-4 py-3 text-sm text-[#153B60] outline-none focus:border-[#4A8DB6]" placeholder="Write a short message for the recipient" />
+              </label>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-[#526F88]">
+                  {selectedHamperProducts.length} items selected
+                  {selectedHamperProducts.length ? ` · Items total ₹${hamperTotal.toLocaleString('en-IN')}` : ''}
+                </p>
+                <button type="submit" className="min-h-11 rounded-full bg-[#153B60] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#214D73]">
+                  Enquire about this hamper
+                </button>
+              </div>
+              {hamperError ? <p role="alert" className="mt-3 text-sm text-[#9C3D35]">{hamperError}</p> : null}
+            </form>
+          ) : null}
+
+          {selectedCategoryId === 'return-gifts' ? (
+            <div className="mb-8 rounded-[26px] border border-[#D9E8F6] bg-white p-5 shadow-[0_14px_38px_rgba(21,59,96,0.06)] sm:p-7">
+              <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7B98B0]">For every guest list</p>
+                  <h3 className="mt-2 font-display text-2xl text-[#153B60]">Return gifts in quantities that suit your event</h3>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {returnGiftOccasions.map((occasion) => (
+                      <span key={occasion} className="rounded-full border border-[#D9E8F6] bg-[#F7FBFF] px-3 py-1.5 text-xs text-[#456B87]">{occasion} Return Gifts</span>
+                    ))}
+                  </div>
+                  <p className="mt-4 text-sm leading-6 text-[#69839A]">Quantity-based pricing and minimum order quantity are confirmed with our team before you place a bulk order.</p>
+                </div>
+                <form onSubmit={handleBulkEnquiry} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                  <label className="text-sm font-medium text-[#234B6B]">
+                    Quantity
+                    <input type="number" min="1" step="1" required value={bulkQuantity} onChange={(event) => setBulkQuantity(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#D5E1EA] bg-white px-3 text-[#153B60] sm:w-28" />
+                  </label>
+                  <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#153B60] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#214D73]">
+                    Request bulk quote
+                  </button>
+                </form>
+              </div>
+            </div>
+          ) : null}
 
           {categoryProducts.length ? (
             <>

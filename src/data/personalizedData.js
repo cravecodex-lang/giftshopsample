@@ -55,6 +55,98 @@ export const personalizedCategories = [
   },
 ];
 
+const keepsakeProductIds = [
+  'personalized-photo-mug',
+  'personalized-photo-frame',
+  'name-photo-keychain',
+  'birthday-memory-box',
+  'customized-celebration-hamper',
+];
+
+const familyGiftProductIds = [
+  ...keepsakeProductIds,
+  'customized-photo-cushion',
+  'personalized-crystal-lamp',
+];
+
+const allPersonalizedProductIds = [
+  ...familyGiftProductIds,
+  'couple-story-frame',
+  'anniversary-moon-lamp',
+];
+
+export const recipientCategories = [
+  {
+    id: 'gift-for-her',
+    title: 'Gift for Her',
+    image: '/relationship-gift-for-her.png',
+    productIds: allPersonalizedProductIds,
+  },
+  {
+    id: 'gift-for-him',
+    title: 'Gift for Him',
+    image: '/relationship-gift-for-him.png',
+    productIds: allPersonalizedProductIds,
+  },
+  {
+    id: 'for-husband',
+    title: 'For Husband',
+    image: '/relationship-husband.png',
+    productIds: allPersonalizedProductIds,
+  },
+  {
+    id: 'for-wife',
+    title: 'For Wife',
+    image: '/relationship-wife.png',
+    productIds: allPersonalizedProductIds,
+  },
+  {
+    id: 'for-grandparents',
+    title: 'For Grandparents',
+    image: '/relationship-grandparents.png',
+    productIds: keepsakeProductIds,
+  },
+  {
+    id: 'for-mom',
+    title: 'For Mom',
+    image: '/relationship-mom.png',
+    productIds: familyGiftProductIds,
+  },
+  {
+    id: 'for-dad',
+    title: 'For Dad',
+    image: '/relationship-dad.png',
+    productIds: familyGiftProductIds,
+  },
+  {
+    id: 'for-friends',
+    title: 'For Friends',
+    image: '/relationship-friends.png',
+    productIds: keepsakeProductIds,
+  },
+  {
+    id: 'for-siblings',
+    title: 'For Siblings',
+    image: '/relationship-siblings.png',
+    productIds: keepsakeProductIds,
+  },
+  {
+    id: 'long-distance-love',
+    title: 'Long Distance Love',
+    image: '/relationship-long-distance.png',
+    productIds: [
+      'personalized-photo-mug',
+      'personalized-photo-frame',
+      'customized-photo-cushion',
+      'name-photo-keychain',
+      'personalized-crystal-lamp',
+      'couple-story-frame',
+      'anniversary-moon-lamp',
+      'customized-celebration-hamper',
+    ],
+  },
+];
+
 export const personalizedMenuItems = [
   {
     id: 'photo-gifts',

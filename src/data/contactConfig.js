@@ -9,6 +9,7 @@ export const contactConfig = {
   workingHours: import.meta.env.VITE_CONTACT_HOURS?.trim() || '',
   whatsapp: cleanPhoneNumber(import.meta.env.VITE_CONTACT_WHATSAPP?.trim() || ''),
   instagramUrl: import.meta.env.VITE_CONTACT_INSTAGRAM_URL?.trim() || '',
+  facebookUrl: import.meta.env.VITE_CONTACT_FACEBOOK_URL?.trim() || '',
   mapsEmbedUrl: import.meta.env.VITE_CONTACT_MAPS_EMBED_URL?.trim() || '',
 };
 

@@ -1,4 +1,4 @@
-import { products as sampleProducts } from './mockData';
+import { products as sampleProducts } from './mockData.js';
 
 const imageDirectory = '/Webp%20image/Webp%20image';
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Camera, Clock3, Mail, MapPin, MessageCircle, Phone, Send, Sparkles } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { contactConfig, contactFAQs, contactSubjects } from '../data/contactConfig';
 
 const safeMapEmbedUrl = (value) => {
@@ -61,9 +62,15 @@ function ContactInfoCard({ icon: Icon, label, value, href }) {
 }
 
 function ContactPage() {
+  const location = useLocation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formStatus, setFormStatus] = useState('idle');
   const [formMessage, setFormMessage] = useState('');
+  const formState = location.state && typeof location.state === 'object' ? location.state : {};
+  const prefillSubject = contactSubjects.includes(formState.prefillSubject) ? formState.prefillSubject : '';
+  const prefillMessage = typeof formState.prefillMessage === 'string'
+    ? formState.prefillMessage.slice(0, 2000)
+    : '';
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -161,7 +168,7 @@ function ContactPage() {
                 </label>
                 <label className="text-sm font-medium text-[#234B6B]">
                   Subject
-                  <select required name="subject" defaultValue="" className="mt-2 w-full rounded-xl border border-[#D7E1E7] bg-white px-4 py-3 outline-none transition focus:border-[#9A793F] focus:ring-2 focus:ring-[#9A793F]/10">
+                  <select required name="subject" defaultValue={prefillSubject} className="mt-2 w-full rounded-xl border border-[#D7E1E7] bg-white px-4 py-3 outline-none transition focus:border-[#9A793F] focus:ring-2 focus:ring-[#9A793F]/10">
                     <option value="" disabled>Choose a subject</option>
                     {contactSubjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
                   </select>
@@ -169,7 +176,7 @@ function ContactPage() {
               </div>
               <label className="block text-sm font-medium text-[#234B6B]">
                 Message
-                <textarea required name="message" minLength={10} maxLength={2000} rows={5} className="mt-2 w-full resize-y rounded-xl border border-[#D7E1E7] bg-white px-4 py-3 outline-none transition focus:border-[#9A793F] focus:ring-2 focus:ring-[#9A793F]/10" placeholder="Tell us how we can help..." />
+                <textarea required name="message" minLength={10} maxLength={2000} rows={5} defaultValue={prefillMessage} className="mt-2 w-full resize-y rounded-xl border border-[#D7E1E7] bg-white px-4 py-3 outline-none transition focus:border-[#9A793F] focus:ring-2 focus:ring-[#9A793F]/10" placeholder="Tell us how we can help..." />
               </label>
               {formStatus !== 'idle' && (
                 <p role={formStatus === 'error' ? 'alert' : 'status'} className={`rounded-xl px-4 py-3 text-sm leading-6 ${formStatus === 'error' ? 'bg-[#FFF0EF] text-[#9C3D35]' : 'bg-[#EDF7F0] text-[#286344]'}`}>

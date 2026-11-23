@@ -12,6 +12,12 @@ export const giftCategories = [
     image: '/category-wedding.png',
   },
   {
+    id: 'farewell-gifts',
+    title: 'Farewell Gifts',
+    subtitle: 'A thoughtful goodbye, kept close.',
+    image: '/category-wedding.png',
+  },
+  {
     id: 'women',
     title: 'Women Gifts',
     subtitle: 'Beautifully thoughtful gifts for her.',
@@ -47,6 +53,7 @@ export const categoryProductIds = {
   birthday: ['collection-keychain', 'collection-mobile-cover', 'collection-engraved-pen', 'collection-photo-calendar', 'collection-engraved-bottle'],
   anniversary: ['collection-crystal-photo', 'collection-photo-frame', 'collection-crystal-led', 'collection-photo-clock', 'collection-name-jewellery', 'collection-led-photo-lamp', 'collection-moon-lamp', 'collection-photo-calendar'],
   wedding: ['collection-crystal-photo', 'collection-photo-frame', 'collection-keychain', 'collection-crystal-led', 'collection-photo-clock', 'collection-engraved-pen', 'collection-name-jewellery', 'collection-led-photo-lamp', 'collection-moon-lamp', 'collection-photo-calendar', 'collection-engraved-bottle'],
+  'farewell-gifts': ['collection-crystal-photo', 'collection-photo-frame', 'collection-keychain', 'collection-engraved-pen', 'collection-chocolate-box', 'collection-name-jewellery'],
   women: ['collection-crystal-photo', 'collection-photo-frame', 'collection-keychain', 'collection-crystal-led', 'collection-photo-clock', 'collection-name-jewellery', 'collection-led-photo-lamp', 'collection-moon-lamp', 'collection-photo-calendar'],
   boys: ['collection-keychain', 'collection-mobile-cover', 'collection-engraved-pen', 'collection-engraved-bottle'],
   kids: ['collection-keychain', 'collection-mobile-cover', 'collection-engraved-pen', 'collection-engraved-bottle'],

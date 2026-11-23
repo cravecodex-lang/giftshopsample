@@ -9,9 +9,11 @@ import {
   Check,
   Eye,
   Heart,
+  Mail,
   Menu,
   MessageCircle,
   MessageCircleHeart,
+  Phone,
   Search,
   ShoppingBag,
   Sparkles,
@@ -31,7 +33,6 @@ import CheckoutPage from './CheckoutPage';
 import Logo from '../components/Logo';
 import PersonalizeModal from '../components/PersonalizeModal';
 import PersonalizedGiftsContent from '../components/PersonalizedGiftsContent';
-import PersonalizedMegaMenu from '../components/PersonalizedMegaMenu';
 import ProductCatalogue from '../components/ProductCatalogue';
 import QuickViewModal from '../components/QuickViewModal';
 import SearchOverlay from '../components/SearchOverlay';
@@ -45,9 +46,52 @@ import { personalizedProducts } from '../data/personalizedData';
 const navLinks = [
   { label: 'Home', href: '#home' },
   { label: 'Categories', href: '/categories' },
-  { label: 'Personalized', href: '/personalized' },
+  { label: 'Relationship', href: '/personalized?category=couple-gifts' },
+  { label: 'Farewell Gifts', href: '/categories?category=farewell-gifts#gift-categories' },
+  { label: 'Hampers', href: '/categories?category=hampers#gift-categories' },
+  { label: 'Return Gifts', href: '/categories?category=return-gifts#gift-categories' },
   { label: 'Contact Us', href: '/contact' },
 ];
+
+const safeSocialUrl = (value, hosts) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && hosts.includes(url.hostname) ? url.toString() : '';
+  } catch {
+    return '';
+  }
+};
+
+function FacebookMark({ size = 21, ...props }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <path d="M13.36 21v-8.2h2.75l.41-3.2h-3.16V7.55c0-.93.26-1.56 1.59-1.56h1.69V3.12c-.29-.04-1.3-.12-2.47-.12-2.45 0-4.13 1.49-4.13 4.23V9.6H7.26v3.2h2.78V21h3.32z" />
+    </svg>
+  );
+}
+
+function InstagramMark({ size = 21, ...props }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...props}>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function WhatsAppMark({ size = 21, strokeWidth = 1.8, ...props }) {
+  return (
+    <span
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+      {...props}
+    >
+      <MessageCircle size={size} strokeWidth={strokeWidth} aria-hidden="true" />
+      <Phone className="absolute" size={size * 0.43} strokeWidth={2.2} aria-hidden="true" />
+    </span>
+  );
+}
 
 const giftSceneVariants = {
   hidden: { opacity: 0, scale: 0.94, y: 16 },
@@ -106,6 +150,7 @@ const giftDetailVariants = {
 const heroCategories = [
   { id: 'anniversary', title: 'Anniversary Gifts', subtitle: 'Celebrate a love that keeps growing.', image: '/category-anniversary.png', productIds: ['flower-bouquet', 'photo-frame', 'candle-set', 'luxury-hamper', 'chocolate-box'] },
   { id: 'wedding', title: 'Wedding Gifts', subtitle: 'For the beginning of forever.', image: '/category-wedding.png', productIds: ['luxury-hamper', 'flower-bouquet', 'photo-frame', 'candle-set', 'name-gift'] },
+  { id: 'farewell-gifts', title: 'Farewell Gifts', subtitle: 'A thoughtful goodbye, kept close.', image: '/category-wedding.png', productIds: ['luxury-hamper', 'photo-frame', 'name-gift', 'chocolate-box'] },
   { id: 'women', title: 'Women Gifts', subtitle: 'Beautifully thoughtful gifts for her.', image: '/category-women.png', productIds: ['photo-frame', 'flower-bouquet', 'name-gift', 'candle-set', 'luxury-hamper'] },
   { id: 'boys', title: 'Boys Gifts', subtitle: 'Fun surprises for the boys in your life.', image: '/category-boys.png', productIds: ['teddy-bear', 'birthday-box', 'chocolate-box', 'name-gift'] },
   { id: 'kids', title: 'Kids Gifts', subtitle: 'Little gifts for big smiles.', image: '/category-kids.png', productIds: ['teddy-bear', 'birthday-box', 'chocolate-box'] },
@@ -528,8 +573,8 @@ function PremiumGiftFinder({ products, onAddToBag, onViewProduct }) {
           <div className="gift-finder-visual relative min-h-[220px] overflow-hidden p-0 sm:min-h-[320px] lg:min-h-[500px]">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(255,255,255,0.72),_rgba(255,255,255,0)_54%)]" aria-hidden="true" />
             <img
-              src="/gift-finder-scene.png"
-              alt="Premium gift box illustration"
+              src="/perfect-gift.png"
+              alt="Blue gift box surrounded by golden ribbons and thoughtful gift ideas"
               className="h-full w-full object-cover object-center"
             />
           </div>
@@ -543,9 +588,18 @@ function PremiumGiftFinder({ products, onAddToBag, onViewProduct }) {
                     const isComplete = index < currentStep || (isSubmitted && index === giftFinderSteps.length - 1);
                     return (
                       <div key={`step-${index}`} className="flex flex-1 items-center justify-center">
-                        <div className={`flex h-8 w-8 items-center justify-center rounded-full border text-xs font-semibold ${isActive || isComplete ? 'border-[#87bce7] bg-[#eaf6ff] text-[#153b60]' : 'border-[#d9e7f5] bg-[#f4f8fb] text-[#7d8fa5]'}`}>
-                          {isComplete ? <Check size={16} /> : index + 1}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCurrentStep(index);
+                            setIsSubmitted(false);
+                          }}
+                          aria-label={`Go to step ${index + 1}: ${giftFinderSteps[index].shortLabel}`}
+                          aria-current={isActive ? 'step' : undefined}
+                          className={`flex h-8 w-8 items-center justify-center rounded-full border text-xs font-semibold transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#87bce7] ${isActive || isComplete ? 'border-[#87bce7] bg-[#eaf6ff] text-[#153b60]' : 'border-[#d9e7f5] bg-[#f4f8fb] text-[#7d8fa5]'}`}
+                        >
+                          {index + 1}
+                        </button>
                       </div>
                     );
                   })}
@@ -837,7 +891,7 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
 
   return (
     <div
-      className="mx-auto max-w-[1700px] px-3 lg:px-8"
+      className="w-full"
       onPointerEnter={() => setIsPaused(true)}
       onPointerLeave={() => {
         if (!dragRef.current && !viewportRef.current?.contains(document.activeElement)) setIsPaused(false);
@@ -885,9 +939,9 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
                     type="button"
                     onClick={() => onSelectCategory(category.id)}
                     aria-pressed={selectedCategory === category.id}
-                    className={`group min-w-[118px] shrink-0 text-center transition sm:min-w-[200px] ${selectedCategory === category.id ? 'opacity-100' : 'opacity-95'}`}
+                    className={`group min-w-[118px] shrink-0 text-center transition sm:min-w-[145px] ${selectedCategory === category.id ? 'opacity-100' : 'opacity-95'}`}
                   >
-                    <span className={`mx-auto mb-2 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full transition group-hover:scale-[1.02] sm:mb-3 sm:h-36 sm:w-36 ${selectedCategory === category.id ? 'ring-4 ring-[#183B56]/10' : ''}`}>
+                    <span className={`mx-auto mb-2 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full transition group-hover:scale-[1.02] sm:mb-2 sm:h-32 sm:w-32 ${selectedCategory === category.id ? 'ring-4 ring-[#183B56]/10' : ''}`}>
                       <img src={category.image} alt="" className="h-full w-full object-cover" />
                     </span>
                     <span className="block text-center text-[12px] font-medium leading-tight text-[#183B56] sm:text-[14px]">
@@ -895,8 +949,8 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
                     </span>
                   </button>
                 ) : (
-                  <div key={category.id} className="min-w-[118px] shrink-0 text-center opacity-95 sm:min-w-[200px]">
-                    <span className="mx-auto mb-2 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full sm:mb-3 sm:h-36 sm:w-36">
+                  <div key={category.id} className="min-w-[118px] shrink-0 text-center opacity-95 sm:min-w-[145px]">
+                    <span className="mx-auto mb-2 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full sm:mb-2 sm:h-32 sm:w-32">
                       <img src={category.image} alt="" className="h-full w-full object-cover" />
                     </span>
                     <span className="block text-center text-[12px] font-medium leading-tight text-[#183B56] sm:text-[14px]">
@@ -916,71 +970,176 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
 function CustomerReviews() {
   const [activeReview, setActiveReview] = useState(0);
   const review = testimonials[activeReview];
+  const prefersReducedMotion = useReducedMotion();
+  const transitionReview = (direction) => {
+    setActiveReview((index) => (index + direction + testimonials.length) % testimonials.length);
+  };
 
   return (
-    <section
+    <motion.section
       id="customer-reviews"
-      className="bg-[#183B56] py-16 text-white sm:py-20"
+      className="relative isolate overflow-hidden py-16 text-white sm:py-20"
+      style={{
+        backgroundColor: '#081a30',
+        backgroundImage:
+          'radial-gradient(ellipse at 12% 18%, rgba(32, 91, 137, .16), transparent 38%), radial-gradient(ellipse at 88% 78%, rgba(32, 78, 118, .14), transparent 42%), linear-gradient(135deg, rgba(8, 26, 48, .18), rgba(16, 45, 73, .14) 52%, rgba(8, 26, 48, .26)), url("/customer-reviews-background.png")',
+        backgroundPosition: 'center',
+        backgroundSize: 'cover',
+      }}
       aria-label="Customer reviews"
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 22 }}
+      whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
     >
-      <div className="mx-auto max-w-5xl px-4 lg:px-8">
-        <div className="mb-6 flex items-end justify-between gap-4">
+      <motion.span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-[7%] top-[18%] text-[#d9bd7a]/75"
+        animate={prefersReducedMotion ? undefined : { y: [0, -9, 0], rotate: [0, 7, 0] }}
+        transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+      >
+        <Heart size={20} fill="currentColor" />
+      </motion.span>
+      <motion.span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-[9%] top-[14%] text-[#e9d39b]/75"
+        animate={prefersReducedMotion ? undefined : { y: [0, 8, 0], scale: [1, 1.12, 1] }}
+        transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
+      >
+        <Sparkles size={18} />
+      </motion.span>
+      <motion.span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-[22%] left-[12%] text-[#e9d39b]/55"
+        animate={prefersReducedMotion ? undefined : { y: [0, -7, 0], rotate: [0, -8, 0] }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
+      >
+        <Sparkles size={13} />
+      </motion.span>
+      <div aria-hidden="true" className="pointer-events-none absolute -right-20 top-28 hidden h-36 w-80 rotate-[-28deg] border-y border-[#83c6e8]/20 bg-gradient-to-r from-[#4ca4d3]/5 via-[#62b5dc]/20 to-[#4ca4d3]/5 sm:block" />
+
+      <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <header className="mb-8 flex flex-col items-center justify-between gap-5 text-center sm:mb-10 sm:flex-row sm:text-left">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#cfe7f6]">Customer love</p>
-            <h2 className="mt-2 max-w-[16ch] font-display text-[clamp(1.65rem,5vw,2.4rem)] leading-tight text-white">Loved by thoughtful people.</h2>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#c6e7f8]">A note from our customers</p>
+            <h2 className="mt-2 font-display text-[clamp(1.9rem,5vw,3rem)] leading-tight text-white">
+              A little <span className="text-[#e6c980]">love</span>, beautifully wrapped.
+            </h2>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 sm:justify-end">
             <Link
               to="/write-review"
-              className="inline-flex min-h-9 items-center rounded-full border border-white/25 bg-white/10 px-3 text-[10px] font-semibold text-white transition hover:bg-white/20"
+              className="inline-flex min-h-10 items-center rounded-full border border-[#d6bb7c]/55 bg-[#d6bb7c]/10 px-4 text-[11px] font-semibold tracking-wide text-[#f4e3b2] transition hover:border-[#e8d39c] hover:bg-[#d6bb7c]/20"
             >
               Write a Review
             </Link>
-            <span aria-live="polite" className="rounded-full border border-white/20 bg-white/10 px-3 py-2 text-[10px] font-semibold tracking-[0.12em] text-[#d9f1fc]">
+            <span aria-live="polite" className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-2 text-[10px] font-semibold tracking-[0.12em] text-[#d9f1fc]">
               {String(activeReview + 1).padStart(2, '0')} <span className="text-white/45">/ {String(testimonials.length).padStart(2, '0')}</span>
             </span>
           </div>
-        </div>
+        </header>
 
-        <article className="rounded-[22px] border border-white/10 bg-white/10 p-5 sm:rounded-[26px] sm:p-7" aria-label={`Review ${activeReview + 1} of ${testimonials.length}`}>
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-1 text-[#D6B77A]" aria-label={`${review.rating} out of 5 stars`}>
-              {[...Array(review.rating)].map((_, index) => (
-                <Star key={index} size={15} fill="currentColor" />
-              ))}
+        <article
+          className="relative overflow-hidden rounded-[26px] border border-[#d9c180]/35 bg-[linear-gradient(125deg,rgba(255,255,255,.12),rgba(255,255,255,.045)_48%,rgba(55,112,151,.15))] p-5 shadow-[0_24px_80px_rgba(0,0,0,.28),inset_0_1px_0_rgba(255,255,255,.12)] backdrop-blur-xl sm:rounded-[32px] sm:p-8 lg:p-10"
+          aria-label={`Review ${activeReview + 1} of ${testimonials.length}`}
+        >
+          <div aria-hidden="true" className="pointer-events-none absolute inset-2 rounded-[20px] border border-white/[0.06] sm:inset-3 sm:rounded-[25px]" />
+          <div className="relative grid items-center gap-7 lg:grid-cols-[1fr_0.7fr] lg:gap-10">
+            <div className="min-w-0">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeReview}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
+                  transition={{ duration: 0.32, ease: 'easeOut' }}
+                >
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-1 text-[#e3c474]" aria-label={`${review.rating} out of 5 stars`}>
+                      {[...Array(review.rating)].map((_, index) => (
+                        <Star key={index} size={16} fill="currentColor" />
+                      ))}
+                    </div>
+                    <MessageCircleHeart size={21} className="shrink-0 text-[#9bd7f2]" aria-hidden="true" />
+                  </div>
+                  <p className="mt-5 max-w-2xl font-display text-[clamp(1.2rem,2.5vw,1.8rem)] leading-relaxed text-[#f4f7fa]">
+                    “{review.review}”
+                  </p>
+                  <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#d8bd78] bg-[radial-gradient(circle_at_30%_25%,rgba(235,211,148,.24),rgba(255,255,255,.06))] font-display text-sm font-semibold text-[#f1d991] shadow-[0_0_20px_rgba(216,189,120,.12)]" aria-hidden="true">
+                        {review.name.split(/\s+/).map((part) => part[0]).join('')}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-lg text-white sm:text-xl">{review.name}</p>
+                        <p className="mt-0.5 truncate text-xs text-[#c4d9e8] sm:text-sm">{review.product}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => transitionReview(-1)}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#d6bb7c]/55 bg-white/[0.04] text-[#ebd69c] transition hover:border-[#ebd69c] hover:bg-[#d6bb7c]/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ebd69c]"
+                        aria-label="Show previous review"
+                      >
+                        <ArrowLeft size={17} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => transitionReview(1)}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#d6bb7c]/55 bg-[#d6bb7c]/15 text-[#f1d991] transition hover:border-[#ebd69c] hover:bg-[#d6bb7c]/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ebd69c]"
+                        aria-label="Show next review"
+                      >
+                        <ArrowRight size={17} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-5 flex items-center justify-center gap-2 lg:justify-start" role="group" aria-label="Choose a customer review">
+                    {testimonials.map((testimonial, index) => (
+                      <button
+                        key={`${testimonial.name}-${index}`}
+                        type="button"
+                        onClick={() => setActiveReview(index)}
+                        aria-label={`Show review by ${testimonial.name}`}
+                        aria-current={index === activeReview ? 'true' : undefined}
+                        className={`h-1.5 rounded-full transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ebd69c] ${index === activeReview ? 'w-7 bg-[#e6c980]' : 'w-1.5 bg-white/35 hover:bg-white/65'}`}
+                      />
+                    ))}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
             </div>
-            <MessageCircleHeart size={20} className="shrink-0 text-[#87CEEB]" />
-          </div>
-          <p className="mt-4 max-w-3xl text-sm leading-6 text-[#edf8ff] sm:text-base sm:leading-7">
-            “{review.review}”
-          </p>
-          <div className="mt-5 flex items-center justify-between gap-4 border-t border-white/10 pt-4">
-            <div>
-              <p className="font-display text-lg text-white sm:text-xl">{review.name}</p>
-              <p className="mt-1 text-xs text-[#cfe7f6] sm:text-sm">{review.product}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveReview((index) => (index - 1 + testimonials.length) % testimonials.length)}
-                className="inline-flex min-h-10 items-center rounded-full border border-white/25 px-4 text-xs font-semibold text-white transition hover:bg-white/15"
-                aria-label="Show previous review"
+
+            <div aria-hidden="true" className="relative mx-auto flex h-44 w-full max-w-[300px] items-center justify-center sm:h-52">
+              <div className="absolute h-36 w-36 rounded-full bg-[#57a9d8]/15 blur-3xl sm:h-44 sm:w-44" />
+              <motion.div
+                className="relative h-36 w-40"
+                animate={prefersReducedMotion ? undefined : { y: [0, -5, 0], rotate: [0, 1.5, 0] }}
+                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
               >
-                Previous
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveReview((index) => (index + 1) % testimonials.length)}
-                className="inline-flex min-h-10 items-center rounded-full bg-white px-4 text-xs font-semibold text-[#183B56] transition hover:bg-[#d9f1fc]"
-                aria-label="Show next review"
+                <div className="absolute bottom-1 left-4 right-4 h-6 rounded-[50%] bg-black/35 blur-md" />
+                <div className="absolute bottom-5 left-5 right-5 h-[82px] skew-y-[-5deg] rounded-b-md border border-[#8dcbea]/50 bg-gradient-to-br from-[#4ca1d1] via-[#216b9f] to-[#12466f] shadow-[inset_8px_0_15px_rgba(255,255,255,.13),inset_-10px_0_18px_rgba(0,0,0,.2),0_16px_25px_rgba(0,0,0,.28)]" />
+                <div className="absolute bottom-[84px] left-3 right-3 h-6 -skew-y-[-5deg] rounded-sm border border-[#9bd5ed]/50 bg-gradient-to-b from-[#70b9df] to-[#398bbd] shadow-[0_4px_9px_rgba(0,0,0,.24)]" />
+                <div className="absolute bottom-5 left-1/2 top-[31px] w-5 -translate-x-1/2 bg-gradient-to-r from-[#d6eff7] via-[#f2fbff] to-[#a5d6e8] shadow-[0_0_12px_rgba(179,226,242,.23)]" />
+                <div className="absolute bottom-[83px] left-1/2 top-[25px] w-5 -translate-x-1/2 bg-gradient-to-r from-[#d6eff7] via-[#f2fbff] to-[#a5d6e8]" />
+                <div className="absolute left-1/2 top-3 h-5 w-8 -translate-x-1/2 rounded-full border-[5px] border-[#c6e6f1] shadow-[0_2px_6px_rgba(0,0,0,.2)]" />
+                <div className="absolute left-[calc(50%-30px)] top-3 h-5 w-8 rotate-[28deg] rounded-full border-[5px] border-[#a9d9eb]" />
+                <div className="absolute left-[calc(50%-2px)] top-3 h-5 w-8 -rotate-[28deg] rounded-full border-[5px] border-[#a9d9eb]" />
+              </motion.div>
+              <motion.span
+                className="absolute right-[16%] top-[18%] text-[#e6c980]"
+                animate={prefersReducedMotion ? undefined : { y: [0, -5, 0], opacity: [0.55, 1, 0.55] }}
+                transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut' }}
               >
-                Next
-              </button>
+                <Sparkles size={16} />
+              </motion.span>
+              <span className="absolute bottom-[18%] left-[16%] h-1.5 w-1.5 rounded-full bg-[#e6c980] shadow-[0_0_10px_#e6c980]" />
             </div>
           </div>
         </article>
+
       </div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -1014,8 +1173,6 @@ function HomePage() {
   const [designName, setDesignName] = useState('Ari & Sam');
   const [designMessage, setDesignMessage] = useState('For all the little moments we treasure');
   const [customiseOpen, setCustomiseOpen] = useState(false);
-  const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [newsletterMessage, setNewsletterMessage] = useState('');
   const [heroOffset, setHeroOffset] = useState({ x: 0, y: 0 });
 
   const handleGiftPointerMove = (event) => {
@@ -1112,17 +1269,6 @@ function HomePage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const onNewsletterSubmit = (event) => {
-    event.preventDefault();
-    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newsletterEmail);
-    if (!valid) {
-      setNewsletterMessage('Please enter a valid email address.');
-      return;
-    }
-    setNewsletterMessage('You are on the list for thoughtful updates.');
-    setNewsletterEmail('');
-  };
-
   const handleHeroMouseMove = (event) => {
     if (prefersReducedMotion) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -1189,9 +1335,6 @@ function HomePage() {
 
           <div className="hidden items-center gap-8 lg:flex">
             {navLinks.map((link) => {
-              if (link.label === 'Personalized') {
-                return <PersonalizedMegaMenu key={link.label} />;
-              }
               const isRoute = link.href.startsWith('/');
               const LinkComponent = isRoute ? Link : 'a';
               const linkProps = isRoute ? { to: link.href } : { href: link.href };
@@ -1232,9 +1375,6 @@ function HomePage() {
             <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="border-t border-white/15 bg-[#183B56] px-4 py-5 lg:hidden">
               <div className="space-y-4">
                 {navLinks.map((link) => {
-                  if (link.label === 'Personalized') {
-                    return <PersonalizedMegaMenu key={link.label} mobile onNavigate={() => setMenuOpen(false)} />;
-                  }
                   const isRoute = link.href.startsWith('/');
                   const LinkComponent = isRoute ? Link : 'a';
                   const linkProps = isRoute ? { to: link.href } : { href: link.href };
@@ -1255,29 +1395,25 @@ function HomePage() {
           <ContactPage />
         ) : location.pathname.startsWith('/personalized') ? (
           <PersonalizedGiftsContent
-            wishlistIds={wishlistIds}
-            onToggleWishlist={toggleWishlist}
             onAddToBag={handleAddToBag}
             onBuyNow={handleBuyNow}
           />
         ) : (
           <>
-        <section id="categories" className="bg-white py-3 sm:py-5">
-          <div className="mx-auto max-w-[1700px] px-3 lg:px-8">
-            <FeaturedCategoriesCarousel
-              categories={giftCategories}
-              selectedCategory={selectedCategory}
-              prefersReducedMotion={prefersReducedMotion}
-              onSelectCategory={(categoryId) => {
-                setSelectedCategory(categoryId);
-                setSelectedBudgetRange(null);
-                document.getElementById('featured-products')?.scrollIntoView({
-                  behavior: prefersReducedMotion ? 'auto' : 'smooth',
-                  block: 'start',
-                });
-              }}
-            />
-          </div>
+        <section id="categories" className="bg-white py-1 sm:py-2">
+          <FeaturedCategoriesCarousel
+            categories={giftCategories}
+            selectedCategory={selectedCategory}
+            prefersReducedMotion={prefersReducedMotion}
+            onSelectCategory={(categoryId) => {
+              setSelectedCategory(categoryId);
+              setSelectedBudgetRange(null);
+              document.getElementById('featured-products')?.scrollIntoView({
+                behavior: prefersReducedMotion ? 'auto' : 'smooth',
+                block: 'start',
+              });
+            }}
+          />
         </section>
 
         <section className="relative h-[38svh] min-h-[220px] max-h-[380px] overflow-hidden bg-[#102D44] sm:h-[58vh] sm:min-h-[360px] sm:max-h-[760px] lg:h-[68vh] lg:min-h-[420px]">
@@ -1373,14 +1509,14 @@ function HomePage() {
                   imageAlt: 'Blue gift box and keepsake plaque',
                 },
                 {
-                  title: 'Customise',
-                  description: 'Make it personal with a gift made just for them.',
-                  buttonLabel: 'Customise a gift',
-                  message: "Hi, I'd like to customise a gift.",
-                  image: '/Personalized%20Portrait%20Photo%20Mug.png',
-                  detailImage: '/Romantic%20Mini%20Photo%20Album%20Keychain.png',
-                  background: 'from-[#FFF5EA] via-[#F8F1F8] to-[#EFEAFF]',
-                  imageAlt: 'Personalised photo mug and album keychain',
+                  title: 'Return Gifts',
+                  description: 'Thank your guests with a thoughtful keepsake.',
+                  buttonLabel: 'Enquire about return gifts',
+                  message: "Hi, I'm looking for return gifts for my guests.",
+                  image: '/category-return-gifts.png',
+                  detailImage: '/gift-box-3d.png',
+                  background: 'from-[#EAF7FC] via-[#F2F5FF] to-[#EFEAFF]',
+                  imageAlt: 'Blue thank-you gift bags arranged with white flowers',
                 },
               ].map((card) => (
                 <article
@@ -1454,21 +1590,70 @@ function HomePage() {
 
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#5d7383]">Stay in the loop</p>
-                <h2 className="mt-3 font-display text-[clamp(2rem,8vw,3rem)] leading-tight text-[#183B56]">A Little Joy in Your Inbox.</h2>
-                <p className="mt-4 text-base leading-7 text-[#4b6478] sm:text-lg sm:leading-8">Discover thoughtful gifting ideas, new arrivals, and special surprises.</p>
-                <form onSubmit={onNewsletterSubmit} className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <input
-                    type="email"
-                    value={newsletterEmail}
-                    onChange={(event) => setNewsletterEmail(event.target.value)}
-                    placeholder="Your email address"
-                    className="flex-1 rounded-full border border-[#D9E7EF] bg-white/80 px-5 py-3.5 text-[#183B56] outline-none placeholder:text-[#7d8f9d] focus:border-[#87CEEB]"
-                  />
-                  <button type="submit" className="rounded-full bg-[#183B56] px-5 py-3.5 text-sm font-medium uppercase tracking-[0.12em] text-white">
-                    Subscribe
-                  </button>
-                </form>
-                {newsletterMessage ? <p className="mt-4 text-sm text-[#183B56]">{newsletterMessage}</p> : null}
+                <div className="mt-7 grid max-w-md grid-cols-4 gap-2 sm:mt-8 sm:gap-4" role="group" aria-label="Contact and social links">
+                  {[
+                    {
+                      label: 'Email',
+                      Icon: Mail,
+                      href: contactConfig.email ? `mailto:${contactConfig.email}` : '',
+                      external: false,
+                      color: 'text-[#183B56]',
+                    },
+                    {
+                      label: 'Instagram',
+                      Icon: InstagramMark,
+                      href: safeSocialUrl(contactConfig.instagramUrl, ['instagram.com', 'www.instagram.com']),
+                      external: true,
+                      color: 'text-[#B84174]',
+                    },
+                    {
+                      label: 'WhatsApp',
+                      Icon: WhatsAppMark,
+                      href: contactConfig.whatsapp ? `https://wa.me/${contactConfig.whatsapp}` : '',
+                      external: true,
+                      color: 'text-[#218C5B]',
+                    },
+                    {
+                      label: 'Facebook',
+                      Icon: FacebookMark,
+                      href: safeSocialUrl(contactConfig.facebookUrl, ['facebook.com', 'www.facebook.com', 'm.facebook.com']),
+                      external: true,
+                      color: 'text-[#1877F2]',
+                    },
+                  ].map(({ label, Icon, href, external, color }) => {
+                    const content = (
+                      <>
+                        <span className={`flex h-12 w-12 items-center justify-center rounded-full border border-[#D9E7EF] bg-white/80 shadow-sm transition group-hover:border-[#87BCE7] group-hover:bg-white sm:h-14 sm:w-14 ${color}`}>
+                          <Icon size={21} strokeWidth={1.8} aria-hidden="true" />
+                        </span>
+                        <span className="text-[10px] font-medium text-[#546F82] sm:text-xs">{label}</span>
+                      </>
+                    );
+
+                    return href ? (
+                      <a
+                        key={label}
+                        href={href}
+                        target={external ? '_blank' : undefined}
+                        rel={external ? 'noopener noreferrer' : undefined}
+                        aria-label={label}
+                        className="group flex min-w-0 flex-col items-center gap-2 transition hover:-translate-y-1"
+                      >
+                        {content}
+                      </a>
+                    ) : (
+                      <span
+                        key={label}
+                        aria-disabled="true"
+                        aria-label={`${label} link not configured`}
+                        title={`${label} link not configured`}
+                        className="group flex min-w-0 cursor-not-allowed flex-col items-center gap-2"
+                      >
+                        {content}
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
