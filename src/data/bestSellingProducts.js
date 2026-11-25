@@ -1,0 +1,51 @@
+export const bestSellingProducts = [
+  {
+    id: 'best-seller-horse-figurine-gift-box',
+    name: 'Horse Figurine Gift Box',
+    category: 'Gift Boxes',
+    price: 2499,
+    image: '/best%20selling%20images/compressed/horse-figurine-gift-box.webp.webp',
+  },
+  {
+    id: 'best-seller-led-backlight-photo-frame',
+    name: 'LED Backlight Photo Frame',
+    category: 'Photo Frames',
+    price: 1499,
+    image: '/best%20selling%20images/compressed/led-backlight-photo-frame.webp.webp',
+  },
+  {
+    id: 'best-seller-personalized-baby-crystal-photo-lamp',
+    name: 'Personalized Baby Crystal Photo Lamp',
+    category: 'Personalized Lamps',
+    price: 2299,
+    image: '/best%20selling%20images/compressed/personalized-baby-crystal-photo-lamp.webp.webp',
+  },
+  {
+    id: 'best-seller-personalized-couple-photo-magazine',
+    name: 'Personalized Couple Photo Magazine',
+    category: 'Personalized Gifts',
+    price: 1299,
+    image: '/best%20selling%20images/compressed/personalized-couple-photo-magazine.webp.webp',
+  },
+  {
+    id: 'best-seller-personalized-crystal-couple-photo-gift',
+    name: 'Personalized Crystal Couple Photo Gift',
+    category: 'Personalized Keepsakes',
+    price: 1999,
+    image: '/best%20selling%20images/compressed/personalized-crystal-couple-photo-gift.webp.webp',
+  },
+  {
+    id: 'best-seller-personalized-moon-photo-lamp',
+    name: 'Personalized Moon Photo Lamp',
+    category: 'Personalized Lamps',
+    price: 2499,
+    image: '/best%20selling%20images/compressed/personalized-moon-photo-lamp.webp.webp',
+  },
+  {
+    id: 'best-seller-personalized-couple-eyes-photo-frame',
+    name: 'Personalized Couple Eyes Photo Frame',
+    category: 'Photo Frames',
+    price: 1499,
+    image: '/personalized-couple-eyes-photo-frame.webp',
+  },
+];

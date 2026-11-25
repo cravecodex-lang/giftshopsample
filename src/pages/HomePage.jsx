@@ -13,7 +13,6 @@ import {
   Menu,
   MessageCircle,
   MessageCircleHeart,
-  Phone,
   Search,
   ShoppingBag,
   Sparkles,
@@ -23,6 +22,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { siFacebook, siInstagram, siWhatsapp } from 'simple-icons';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AccountAuthModal from '../components/AccountAuthModal';
 import BestSellersCarousel from '../components/BestSellersCarousel';
@@ -38,9 +38,10 @@ import QuickViewModal from '../components/QuickViewModal';
 import SearchOverlay from '../components/SearchOverlay';
 import WishlistDrawer from '../components/WishlistDrawer';
 import { products, testimonials } from '../data/mockData';
+import { bestSellingProducts } from '../data/bestSellingProducts';
 import { ourCollectionProducts } from '../data/ourCollectionProducts';
 import { categoryProductIds, giftCategories } from '../data/giftCategories';
-import { contactConfig } from '../data/contactConfig';
+import { contactConfig, gmailComposeUrl } from '../data/contactConfig';
 import { personalizedProducts } from '../data/personalizedData';
 
 const navLinks = [
@@ -62,34 +63,29 @@ const safeSocialUrl = (value, hosts) => {
   }
 };
 
-function FacebookMark({ size = 21, ...props }) {
+function SimpleBrandIcon({ icon, size = 27, useInstagramGradient = false }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" {...props}>
-      <path d="M13.36 21v-8.2h2.75l.41-3.2h-3.16V7.55c0-.93.26-1.56 1.59-1.56h1.69V3.12c-.29-.04-1.3-.12-2.47-.12-2.45 0-4.13 1.49-4.13 4.23V9.6H7.26v3.2h2.78V21h3.32z" />
-    </svg>
-  );
-}
-
-function InstagramMark({ size = 21, ...props }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...props}>
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function WhatsAppMark({ size = 21, strokeWidth = 1.8, ...props }) {
-  return (
-    <span
-      className="relative inline-flex shrink-0 items-center justify-center"
-      style={{ width: size, height: size }}
-      {...props}
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={useInstagramGradient ? 'url(#social-instagram-gradient)' : `#${icon.hex}`}
+      aria-hidden="true"
+      focusable="false"
     >
-      <MessageCircle size={size} strokeWidth={strokeWidth} aria-hidden="true" />
-      <Phone className="absolute" size={size * 0.43} strokeWidth={2.2} aria-hidden="true" />
-    </span>
+      {useInstagramGradient && (
+        <defs>
+          <linearGradient id="social-instagram-gradient" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stopColor="#FEDA75" />
+            <stop offset="0.28" stopColor="#FA7E1E" />
+            <stop offset="0.58" stopColor="#D62976" />
+            <stop offset="0.8" stopColor="#962FBF" />
+            <stop offset="1" stopColor="#4F5BD5" />
+          </linearGradient>
+        </defs>
+      )}
+      <path d={icon.path} />
+    </svg>
   );
 }
 
@@ -804,6 +800,12 @@ function ShopByBudget({ selectedBudgetRange, onSelectBudget }) {
   );
 }
 
+const featuredCategoryLabels = {
+  anniversary: 'Anniversary',
+  wedding: 'Wedding',
+  'farewell-gifts': 'Farewell',
+};
+
 function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCategory, prefersReducedMotion }) {
   const viewportRef = useRef(null);
   const firstGroupRef = useRef(null);
@@ -939,22 +941,22 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
                     type="button"
                     onClick={() => onSelectCategory(category.id)}
                     aria-pressed={selectedCategory === category.id}
-                    className={`group min-w-[118px] shrink-0 text-center transition sm:min-w-[145px] ${selectedCategory === category.id ? 'opacity-100' : 'opacity-95'}`}
+                    className={`group min-w-[82px] shrink-0 text-center transition sm:min-w-[136px] ${selectedCategory === category.id ? 'opacity-100' : 'opacity-95'}`}
                   >
-                    <span className={`mx-auto mb-2 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full transition group-hover:scale-[1.02] sm:mb-2 sm:h-32 sm:w-32 ${selectedCategory === category.id ? 'ring-4 ring-[#183B56]/10' : ''}`}>
+                    <span className={`mx-auto mb-0 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full transition group-hover:scale-[1.02] sm:mb-2 sm:h-32 sm:w-32 ${selectedCategory === category.id ? 'ring-4 ring-[#183B56]/10' : ''}`}>
                       <img src={category.image} alt="" className="h-full w-full object-cover" />
                     </span>
                     <span className="block text-center text-[12px] font-medium leading-tight text-[#183B56] sm:text-[14px]">
-                      {category.title}
+                      {featuredCategoryLabels[category.id] ?? category.title}
                     </span>
                   </button>
                 ) : (
-                  <div key={category.id} className="min-w-[118px] shrink-0 text-center opacity-95 sm:min-w-[145px]">
-                    <span className="mx-auto mb-2 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full sm:mb-2 sm:h-32 sm:w-32">
+                  <div key={category.id} className="min-w-[82px] shrink-0 text-center opacity-95 sm:min-w-[136px]">
+                    <span className="mx-auto mb-0 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full sm:mb-2 sm:h-32 sm:w-32">
                       <img src={category.image} alt="" className="h-full w-full object-cover" />
                     </span>
                     <span className="block text-center text-[12px] font-medium leading-tight text-[#183B56] sm:text-[14px]">
-                      {category.title}
+                      {featuredCategoryLabels[category.id] ?? category.title}
                     </span>
                   </div>
                 )
@@ -1217,7 +1219,7 @@ function HomePage() {
 
   const cartCount = cartItems.reduce((count, item) => count + item.quantity, 0);
   const wishlistProducts = wishlistIds
-    .map((id) => [...products, ...personalizedProducts, ...collectionProducts, ...ourCollectionProducts].find((product) => product.id === id))
+    .map((id) => [...products, ...personalizedProducts, ...collectionProducts, ...ourCollectionProducts, ...bestSellingProducts].find((product) => product.id === id))
     .filter(Boolean);
 
   const handleAddToBag = (product, { openCart = true } = {}) => {
@@ -1474,7 +1476,7 @@ function HomePage() {
         <section id="occasions" className="overflow-hidden bg-[#F8FBFF] py-10 sm:py-20 lg:py-24">
           <div className="mx-auto max-w-7xl px-4 lg:px-8">
             <BestSellersCarousel
-              products={products}
+              products={bestSellingProducts}
               wishlistIds={wishlistIds}
               onToggleWishlist={toggleWishlist}
               onAddToBag={handleAddToBag}
@@ -1595,36 +1597,37 @@ function HomePage() {
                     {
                       label: 'Email',
                       Icon: Mail,
-                      href: contactConfig.email ? `mailto:${contactConfig.email}` : '',
-                      external: false,
-                      color: 'text-[#183B56]',
+                      href: gmailComposeUrl(contactConfig.email),
+                      external: true,
                     },
                     {
                       label: 'Instagram',
-                      Icon: InstagramMark,
+                      brandIcon: siInstagram,
+                      useInstagramGradient: true,
                       href: safeSocialUrl(contactConfig.instagramUrl, ['instagram.com', 'www.instagram.com']),
                       external: true,
-                      color: 'text-[#B84174]',
                     },
                     {
                       label: 'WhatsApp',
-                      Icon: WhatsAppMark,
+                      brandIcon: siWhatsapp,
                       href: contactConfig.whatsapp ? `https://wa.me/${contactConfig.whatsapp}` : '',
                       external: true,
-                      color: 'text-[#218C5B]',
                     },
                     {
                       label: 'Facebook',
-                      Icon: FacebookMark,
+                      brandIcon: siFacebook,
                       href: safeSocialUrl(contactConfig.facebookUrl, ['facebook.com', 'www.facebook.com', 'm.facebook.com']),
                       external: true,
-                      color: 'text-[#1877F2]',
                     },
-                  ].map(({ label, Icon, href, external, color }) => {
+                  ].map(({ label, Icon, brandIcon, useInstagramGradient, href, external }) => {
                     const content = (
                       <>
-                        <span className={`flex h-12 w-12 items-center justify-center rounded-full border border-[#D9E7EF] bg-white/80 shadow-sm transition group-hover:border-[#87BCE7] group-hover:bg-white sm:h-14 sm:w-14 ${color}`}>
-                          <Icon size={21} strokeWidth={1.8} aria-hidden="true" />
+                        <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#D9E7EF] bg-white/80 shadow-[0_2px_6px_rgba(24,59,86,0.12)] transition duration-300 group-hover:border-[#87BCE7] group-hover:bg-white group-hover:shadow-[0_4px_9px_rgba(24,59,86,0.16)] sm:h-14 sm:w-14">
+                          {Icon ? (
+                            <Icon size={24} strokeWidth={1.8} className="text-[#183B56]" aria-hidden="true" />
+                          ) : (
+                            <SimpleBrandIcon icon={brandIcon} size={24} useInstagramGradient={useInstagramGradient} />
+                          )}
                         </span>
                         <span className="text-[10px] font-medium text-[#546F82] sm:text-xs">{label}</span>
                       </>
@@ -1637,7 +1640,7 @@ function HomePage() {
                         target={external ? '_blank' : undefined}
                         rel={external ? 'noopener noreferrer' : undefined}
                         aria-label={label}
-                        className="group flex min-w-0 flex-col items-center gap-2 transition hover:-translate-y-1"
+                        className="group flex min-w-0 flex-col items-center gap-2"
                       >
                         {content}
                       </a>

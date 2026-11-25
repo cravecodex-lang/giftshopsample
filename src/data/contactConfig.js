@@ -4,14 +4,19 @@ const cleanPhoneNumber = (value) => value.replace(/\D/g, '');
 
 export const contactConfig = {
   phone: import.meta.env.VITE_CONTACT_PHONE?.trim() || '',
-  email: import.meta.env.VITE_CONTACT_EMAIL?.trim() || '',
+  email: import.meta.env.VITE_CONTACT_EMAIL?.trim() || 'mrandmrsgiftsoff@gmail.com',
   address: import.meta.env.VITE_CONTACT_ADDRESS?.trim() || '',
   workingHours: import.meta.env.VITE_CONTACT_HOURS?.trim() || '',
-  whatsapp: cleanPhoneNumber(import.meta.env.VITE_CONTACT_WHATSAPP?.trim() || ''),
-  instagramUrl: import.meta.env.VITE_CONTACT_INSTAGRAM_URL?.trim() || '',
+  whatsapp: cleanPhoneNumber(import.meta.env.VITE_CONTACT_WHATSAPP?.trim() || '917550002308'),
+  instagramUrl: import.meta.env.VITE_CONTACT_INSTAGRAM_URL?.trim()
+    || 'https://www.instagram.com/mr_and_mrs_gifts_?utm_source=qr&evlk=bDA0bGV3dnZ2N2Vv',
   facebookUrl: import.meta.env.VITE_CONTACT_FACEBOOK_URL?.trim() || '',
   mapsEmbedUrl: import.meta.env.VITE_CONTACT_MAPS_EMBED_URL?.trim() || '',
 };
+
+export const gmailComposeUrl = (email) => (
+  email ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}` : ''
+);
 
 export { contactSubjects };
 

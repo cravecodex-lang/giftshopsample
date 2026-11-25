@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Camera, Clock3, Mail, MapPin, MessageCircle, Phone, Send, Sparkles } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
-import { contactConfig, contactFAQs, contactSubjects } from '../data/contactConfig';
+import { contactConfig, contactFAQs, contactSubjects, gmailComposeUrl } from '../data/contactConfig';
 
 const safeMapEmbedUrl = (value) => {
   try {
@@ -32,7 +32,7 @@ const displayHours = contactConfig.workingHours || 'Please message us for curren
 const mapEmbedUrl = safeMapEmbedUrl(contactConfig.mapsEmbedUrl);
 const instagramUrl = safeInstagramUrl(contactConfig.instagramUrl);
 const phoneHref = contactConfig.phone ? `tel:${contactConfig.phone.replace(/[^\d+]/g, '')}` : '';
-const emailHref = contactConfig.email ? `mailto:${contactConfig.email}` : '';
+const emailHref = gmailComposeUrl(contactConfig.email);
 const whatsappHref = contactConfig.whatsapp
   ? `https://wa.me/${contactConfig.whatsapp}?text=${encodeURIComponent('Hello, I would like help with a gift enquiry.')}`
   : '';
