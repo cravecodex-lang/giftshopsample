@@ -11,6 +11,8 @@ export const contactConfig = {
   instagramUrl: import.meta.env.VITE_CONTACT_INSTAGRAM_URL?.trim()
     || 'https://www.instagram.com/mr_and_mrs_gifts_?utm_source=qr&evlk=bDA0bGV3dnZ2N2Vv',
   facebookUrl: import.meta.env.VITE_CONTACT_FACEBOOK_URL?.trim() || '',
+  youtubeUrl: import.meta.env.VITE_CONTACT_YOUTUBE_URL?.trim()
+    || 'https://youtube.com/@mrandmrsgifts?si=uLshZTSu3HLMsDQ-',
   mapsEmbedUrl: import.meta.env.VITE_CONTACT_MAPS_EMBED_URL?.trim() || '',
 };
 

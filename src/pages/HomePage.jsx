@@ -22,7 +22,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { siFacebook, siInstagram, siWhatsapp } from 'simple-icons';
+import { siInstagram, siWhatsapp, siYoutube } from 'simple-icons';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AccountAuthModal from '../components/AccountAuthModal';
 import BestSellersCarousel from '../components/BestSellersCarousel';
@@ -1614,9 +1614,9 @@ function HomePage() {
                       external: true,
                     },
                     {
-                      label: 'Facebook',
-                      brandIcon: siFacebook,
-                      href: safeSocialUrl(contactConfig.facebookUrl, ['facebook.com', 'www.facebook.com', 'm.facebook.com']),
+                      label: 'YouTube',
+                      brandIcon: siYoutube,
+                      href: safeSocialUrl(contactConfig.youtubeUrl, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be']),
                       external: true,
                     },
                   ].map(({ label, Icon, brandIcon, useInstagramGradient, href, external }) => {
