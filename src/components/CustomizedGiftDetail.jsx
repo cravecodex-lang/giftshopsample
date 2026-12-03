@@ -79,7 +79,7 @@ function CustomizedGiftDetail({ product, onClose }) {
             <div className="flex shrink-0 items-center justify-between border-t border-[#792b35]/15 pt-3 text-xs sm:text-sm">
               <span className="max-w-[42%] font-display text-base sm:text-xl">Made personal, made memorable.</span>
               <span className="text-right text-[9px] font-semibold uppercase tracking-[0.18em] sm:text-xs">
-                Inba&apos;s Mr &amp; Mrs Gifts
+                Lina&apos;s Mr &amp; Mrs Gifts
               </span>
             </div>
           </div>

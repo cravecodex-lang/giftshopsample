@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Camera, Clock3, Mail, MapPin, MessageCircle, Phone, Send, Sparkles } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { contactConfig, contactFAQs, contactSubjects, gmailComposeUrl } from '../data/contactConfig';
@@ -24,18 +24,6 @@ const safeInstagramUrl = (value) => {
     return '';
   }
 };
-
-const displayPhone = contactConfig.phone || 'Business phone not configured';
-const displayEmail = contactConfig.email || 'Business email not configured';
-const displayAddress = contactConfig.address || 'Shop address not configured';
-const displayHours = contactConfig.workingHours || 'Please message us for current hours';
-const mapEmbedUrl = safeMapEmbedUrl(contactConfig.mapsEmbedUrl);
-const instagramUrl = safeInstagramUrl(contactConfig.instagramUrl);
-const phoneHref = contactConfig.phone ? `tel:${contactConfig.phone.replace(/[^\d+]/g, '')}` : '';
-const emailHref = gmailComposeUrl(contactConfig.email);
-const whatsappHref = contactConfig.whatsapp
-  ? `https://wa.me/${contactConfig.whatsapp}?text=${encodeURIComponent('Hello, I would like help with a gift enquiry.')}`
-  : '';
 
 function ContactInfoCard({ icon: Icon, label, value, href }) {
   const content = (
@@ -63,9 +51,38 @@ function ContactInfoCard({ icon: Icon, label, value, href }) {
 
 function ContactPage() {
   const location = useLocation();
+  const [storeSettings, setStoreSettings] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formStatus, setFormStatus] = useState('idle');
   const [formMessage, setFormMessage] = useState('');
+  useEffect(() => {
+    let active = true;
+    fetch('/api/store/settings')
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Store contact details could not be loaded.');
+        return result.settings;
+      })
+      .then((settings) => { if (active) setStoreSettings(settings); })
+      .catch((error) => console.error('Public store contact details could not be loaded.', error));
+    return () => { active = false; };
+  }, []);
+
+  const phone = storeSettings?.contactPhone || contactConfig.phone;
+  const email = storeSettings?.contactEmail || contactConfig.email;
+  const address = storeSettings?.address || contactConfig.address;
+  const hours = storeSettings?.workingHours || contactConfig.workingHours;
+  const displayPhone = phone || 'Business phone not configured';
+  const displayEmail = email || 'Business email not configured';
+  const displayAddress = address || 'Shop address not configured';
+  const displayHours = hours || 'Please message us for current hours';
+  const mapEmbedUrl = safeMapEmbedUrl(contactConfig.mapsEmbedUrl);
+  const instagramUrl = safeInstagramUrl(contactConfig.instagramUrl);
+  const phoneHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : '';
+  const emailHref = gmailComposeUrl(email);
+  const whatsappHref = contactConfig.whatsapp
+    ? `https://wa.me/${contactConfig.whatsapp}?text=${encodeURIComponent('Hello, I would like help with a gift enquiry.')}`
+    : '';
   const formState = location.state && typeof location.state === 'object' ? location.state : {};
   const prefillSubject = contactSubjects.includes(formState.prefillSubject) ? formState.prefillSubject : '';
   const prefillMessage = typeof formState.prefillMessage === 'string'
@@ -224,7 +241,7 @@ function ContactPage() {
 
             <div className="min-h-64 flex-1 overflow-hidden rounded-[28px] border border-[#E3E8E9] bg-[#EAF1F4]">
               {mapEmbedUrl ? (
-                <iframe title="Mr & Mrs Gifts shop location" src={mapEmbedUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-full min-h-64 w-full border-0" />
+                <iframe title="Lina's Mr & Mrs Gifts shop location" src={mapEmbedUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-full min-h-64 w-full border-0" />
               ) : (
                 <div className="flex min-h-64 h-full flex-col items-center justify-center px-6 text-center">
                   <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#9A793F] shadow-sm"><MapPin size={24} /></span>

@@ -1,23 +1,218 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, LockKeyhole, ShoppingBag } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Logo from '../components/Logo';
 
 const formatPrice = (amount) => `₹${amount.toLocaleString('en-IN')}`;
 
+function loadRazorpay() {
+  if (window.Razorpay) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Razorpay Checkout could not be loaded. Please try again.'));
+    document.body.appendChild(script);
+  });
+}
+
 function CheckoutPage({ items, onOrderPlaced }) {
   const navigate = useNavigate();
   const [orderItems, setOrderItems] = useState([]);
   const [orderPlaced, setOrderPlaced] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState('Cash on delivery');
+  const [receipt, setReceipt] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [settings, setSettings] = useState(null);
+  const [settingsError, setSettingsError] = useState('');
+  const [checkoutError, setCheckoutError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponError, setCouponError] = useState('');
+  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+  const idempotencyKey = useRef(null);
+  const [customerName, setCustomerName] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/store/settings')
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Store checkout settings could not be loaded.');
+        return result.settings;
+      })
+      .then((storeSettings) => {
+        if (!active) return;
+        setSettings(storeSettings);
+        setPaymentMethod(storeSettings.allowCashOnDelivery ? 'cod' : 'razorpay');
+      })
+      .catch((error) => {
+        console.error('Checkout settings could not be loaded.', error);
+        if (active) setSettingsError(error.message || 'Store checkout settings could not be loaded.');
+      });
+    return () => { active = false; };
+  }, []);
+
   const subtotal = (orderPlaced ? orderItems : items).reduce((sum, item) => sum + item.price * item.quantity, 0);
   const displayedItems = orderPlaced ? orderItems : items;
+  const discountAmount = appliedCoupon ? Math.min(appliedCoupon.discountAmount, subtotal) : 0;
+  const shippingAmount = settings && settings.freeShippingThreshold > 0 && subtotal >= settings.freeShippingThreshold
+    ? 0
+    : Number(settings?.shippingFee || 0);
+  const total = Math.max(0, subtotal - discountAmount + shippingAmount);
 
-  const handleSubmit = (event) => {
+  const cancelPendingOrder = async (orderId, message, cancellationKey) => {
+    try {
+      const response = await fetch(`/api/orders/${orderId}/cancel-pending`, {
+        method: 'POST',
+        headers: { 'Idempotency-Key': cancellationKey },
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'The pending order could not be cancelled.');
+      if (result.cancelled) {
+        setCheckoutError(message);
+        idempotencyKey.current = null;
+      }
+    } catch (error) {
+      console.error('Pending payment order cancellation failed.', error);
+      setCheckoutError(`${message} If the order still appears pending, contact the store with order ID ${orderId}.`);
+    }
+  };
+
+  const applyCoupon = async (event) => {
     event.preventDefault();
-    setOrderItems(items);
-    setOrderPlaced(true);
-    onOrderPlaced();
+    setCouponError('');
+    setIsApplyingCoupon(true);
+    try {
+      const response = await fetch('/api/orders/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: couponCode, subtotal }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'That discount code could not be applied.');
+      setAppliedCoupon({ code: result.code, discountAmount: result.discountAmount });
+    } catch (error) {
+      setAppliedCoupon(null);
+      setCouponError(error.message || 'That discount code could not be applied.');
+    } finally {
+      setIsApplyingCoupon(false);
+    }
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setCheckoutError('');
+    setIsSubmitting(true);
+    let createdOrderId = '';
+    try {
+      if (!settings) throw new Error(settingsError || 'Store checkout settings are still loading.');
+      if (!idempotencyKey.current) idempotencyKey.current = crypto.randomUUID();
+      const values = new FormData(event.currentTarget);
+      setCustomerName(String(values.get('fullName') || ''));
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey.current,
+        },
+        body: JSON.stringify({
+          customer: {
+            name: values.get('fullName'),
+            email: values.get('email'),
+            phone: values.get('phone'),
+            address: values.get('address'),
+            city: values.get('city'),
+            postalCode: values.get('postalCode'),
+          },
+          items: items.map((item) => ({
+            productId: item.id,
+            quantity: item.quantity,
+            personalization: item.personalization,
+            deliveryPreference: item.deliveryPreference,
+          })),
+          paymentMethod,
+          couponCode: appliedCoupon?.code || '',
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Your order could not be placed.');
+      if (result.order.status === 'cancelled') {
+        idempotencyKey.current = null;
+        throw new Error('This checkout attempt was cancelled. Please try placing your order again.');
+      }
+      createdOrderId = result.order.id;
+      const cancellationKey = idempotencyKey.current;
+      setOrderItems(items);
+      setReceipt(result.order);
+
+      if (paymentMethod === 'cod') {
+        setOrderPlaced(true);
+        onOrderPlaced();
+        setIsSubmitting(false);
+        return;
+      }
+      if (!result.payment?.keyId || !result.payment?.orderId) {
+        throw new Error('Online payment could not be started. Please contact the store before retrying.');
+      }
+      await loadRazorpay();
+      let paymentCompleted = false;
+      const payment = new window.Razorpay({
+        key: result.payment.keyId,
+        amount: result.payment.amount,
+        currency: 'INR',
+        order_id: result.payment.orderId,
+        name: settings.storeName,
+        description: `Order ${result.order.orderNumber}`,
+        prefill: {
+          name: values.get('fullName'),
+          email: values.get('email'),
+          contact: values.get('phone'),
+        },
+        handler: async (paymentResult) => {
+          paymentCompleted = true;
+          try {
+            const verifyResponse = await fetch(`/api/orders/${createdOrderId}/verify-payment`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(paymentResult),
+            });
+            const verifyResult = await verifyResponse.json();
+            if (!verifyResponse.ok) throw new Error(verifyResult.error || 'Payment verification failed.');
+            setReceipt((current) => ({ ...current, ...verifyResult.order }));
+            setOrderPlaced(true);
+            idempotencyKey.current = null;
+            onOrderPlaced();
+          } catch (error) {
+            console.error('Razorpay payment verification failed.', error);
+            setCheckoutError(`${error.message || 'Payment verification failed.'} Contact the store if your payment was deducted.`);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            if (!paymentCompleted) {
+              void cancelPendingOrder(createdOrderId, 'Payment was not completed. Your pending order has been cancelled.', cancellationKey);
+            }
+          },
+        },
+      });
+      payment.on('payment.failed', (event) => {
+        if (paymentCompleted) return;
+        const message = event.error?.description || 'Payment failed. Your pending order has been cancelled.';
+        void cancelPendingOrder(createdOrderId, message, cancellationKey);
+      });
+      payment.open();
+      setIsSubmitting(false);
+    } catch (error) {
+      console.error('Checkout submission failed.', error);
+      if (createdOrderId && paymentMethod === 'razorpay') {
+        await cancelPendingOrder(createdOrderId, error.message || 'Online payment could not be started.', idempotencyKey.current);
+      } else {
+        setCheckoutError(error.message || 'Your order could not be placed.');
+      }
+      setIsSubmitting(false);
+    }
   };
 
   if (orderPlaced) {
@@ -28,16 +223,20 @@ function CheckoutPage({ items, onOrderPlaced }) {
             <Check size={30} />
           </div>
           <p className="mt-7 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#6a8194]">Thank you for choosing us</p>
-          <h1 className="mt-3 font-display text-4xl sm:text-5xl">Your order is ready.</h1>
+          <h1 className="mt-3 font-display text-4xl sm:text-5xl">Thank you{customerName ? `, ${customerName}` : ''}.</h1>
           <p className="mt-4 leading-7 text-[#5d7383]">
-            Your order details have been collected in this demo. No payment was processed and no order was sent to a store.
+            Your order has been sent to the store. Keep your order number for reference.
           </p>
           <div className="mt-8 rounded-[24px] bg-[#F5F9FC] p-5 text-left">
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <span className="text-sm text-[#5d7383]">Order number</span>
+              <span className="font-semibold">{receipt?.orderNumber}</span>
+            </div>
             <div className="flex items-center justify-between gap-4">
               <span className="text-sm text-[#5d7383]">Order total</span>
-              <span className="text-xl font-semibold">{formatPrice(subtotal)}</span>
+              <span className="text-xl font-semibold">{formatPrice(receipt?.total ?? subtotal)}</span>
             </div>
-            <p className="mt-2 text-sm text-[#5d7383]">Payment preference: {paymentMethod}</p>
+            <p className="mt-2 text-sm capitalize text-[#5d7383]">Payment: {receipt?.paymentMethod || paymentMethod} · {receipt?.paymentStatus || (paymentMethod === 'cod' ? 'pay on delivery' : 'paid')}</p>
             {orderItems.some((item) => item.personalization) && (
               <div className="mt-5 space-y-3 border-t border-[#E3EDF4] pt-4">
                 {orderItems.filter((item) => item.personalization).map((item) => (
@@ -143,21 +342,44 @@ function CheckoutPage({ items, onOrderPlaced }) {
               <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6a8194]">Payment preference</p>
               <h2 className="mt-2 font-display text-3xl">Choose how you&apos;d like to pay</h2>
               <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                {['Cash on delivery', 'UPI on delivery'].map((method) => (
-                  <label key={method} className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-sm font-medium transition ${paymentMethod === method ? 'border-[#183B56] bg-[#F2F8FC]' : 'border-[#D9E7EF] bg-white'}`}>
-                    <input type="radio" name="paymentMethod" value={method} checked={paymentMethod === method} onChange={(event) => setPaymentMethod(event.target.value)} />
-                    {method}
+                {settings?.allowCashOnDelivery && (
+                  <label className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-sm font-medium transition ${paymentMethod === 'cod' ? 'border-[#183B56] bg-[#F2F8FC]' : 'border-[#D9E7EF] bg-white'}`}>
+                    <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} />
+                    Cash on delivery
                   </label>
-                ))}
+                )}
+                {settings?.allowRazorpay && (
+                  <label className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-sm font-medium transition ${paymentMethod === 'razorpay' ? 'border-[#183B56] bg-[#F2F8FC]' : 'border-[#D9E7EF] bg-white'}`}>
+                    <input type="radio" name="paymentMethod" value="razorpay" checked={paymentMethod === 'razorpay'} onChange={() => setPaymentMethod('razorpay')} />
+                    Pay online (Razorpay)
+                  </label>
+                )}
               </div>
+              {settings && !settings.allowRazorpay && (
+                <p className="mt-3 text-xs leading-5 text-[#71869A]">Online payment is unavailable until Razorpay test credentials are configured by the store.</p>
+              )}
             </section>
 
-            <button type="submit" className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#183B56] px-6 py-4 text-sm font-semibold uppercase tracking-[0.14em] text-white shadow-[0_18px_40px_rgba(24,59,86,0.18)] transition hover:bg-[#234d72]">
-              Place order · {formatPrice(subtotal)}
+            <div className="rounded-2xl border border-[#E3EDF4] bg-white p-5">
+              <form onSubmit={applyCoupon} className="flex flex-wrap gap-3">
+                <label className="min-w-[180px] flex-1 text-xs font-medium text-[#5d7383]">
+                  Discount code
+                  <input value={couponCode} onChange={(event) => setCouponCode(event.target.value)} maxLength="40" className="mt-2 h-11 w-full rounded-xl border border-[#D9E7EF] bg-[#FBFDFF] px-3 text-sm uppercase outline-none focus:border-[#87CEEB]" placeholder="Enter code" />
+                </label>
+                <button type="submit" disabled={isApplyingCoupon || !couponCode.trim()} className="self-end rounded-xl border border-[#D9E7EF] px-5 py-3 text-sm font-semibold text-[#183B56] disabled:opacity-50">{isApplyingCoupon ? 'Checking…' : 'Apply code'}</button>
+              </form>
+              {couponError && <p role="alert" className="mt-3 text-xs text-red-700">{couponError}</p>}
+              {appliedCoupon && <p role="status" className="mt-3 text-xs text-emerald-700">{appliedCoupon.code} applied — {formatPrice(discountAmount)} off.</p>}
+            </div>
+
+            {settingsError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{settingsError}</p>}
+            {checkoutError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{checkoutError}</p>}
+            <button type="submit" disabled={isSubmitting || !settings || (!settings.allowCashOnDelivery && !settings.allowRazorpay)} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#183B56] px-6 py-4 text-sm font-semibold uppercase tracking-[0.14em] text-white shadow-[0_18px_40px_rgba(24,59,86,0.18)] transition hover:bg-[#234d72] disabled:cursor-not-allowed disabled:opacity-50">
+              {isSubmitting ? 'Processing…' : `Place order · ${formatPrice(total)}`}
             </button>
             <p className="flex items-center justify-center gap-2 text-center text-xs text-[#6a8194]">
               <LockKeyhole size={14} />
-              Demo checkout — no payment details are collected or processed.
+              Card and payment details are handled securely by Razorpay.
             </p>
           </form>
 
@@ -202,8 +424,9 @@ function CheckoutPage({ items, onOrderPlaced }) {
             </div>
             <div className="mt-6 space-y-3 text-sm">
               <div className="flex justify-between text-[#5d7383]"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div>
-              <div className="flex justify-between text-[#5d7383]"><span>Delivery</span><span className="font-medium text-[#087CC1]">Complimentary</span></div>
-              <div className="flex justify-between border-t border-[#E3EDF4] pt-4 text-base font-semibold text-[#183B56]"><span>Total</span><span>{formatPrice(subtotal)}</span></div>
+              {discountAmount > 0 && <div className="flex justify-between text-emerald-700"><span>Discount{appliedCoupon ? ` (${appliedCoupon.code})` : ''}</span><span>−{formatPrice(discountAmount)}</span></div>}
+              <div className="flex justify-between text-[#5d7383]"><span>Delivery</span><span className="font-medium">{shippingAmount === 0 ? 'Complimentary' : formatPrice(shippingAmount)}</span></div>
+              <div className="flex justify-between border-t border-[#E3EDF4] pt-4 text-base font-semibold text-[#183B56]"><span>Total</span><span>{formatPrice(total)}</span></div>
             </div>
             <p className="mt-5 rounded-2xl bg-[#F2F8FC] p-4 text-xs leading-5 text-[#5d7383]">Every order is carefully packed with a little extra joy.</p>
           </aside>

@@ -1,0 +1,56 @@
+.gift-admin-preview .text-xs {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+}
+
+.gift-admin-preview .text-sm {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.gift-admin-preview .text-lg {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.gift-admin-preview .text-xl {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+
+.gift-admin-preview .text-2xl {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+
+.gift-admin-preview .text-3xl {
+  font-size: 1.75rem;
+  line-height: 2rem;
+}
+
+@media (max-width: 639px) {
+  .gift-admin-preview .text-sm {
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+  }
+
+  .gift-admin-preview .text-lg {
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+  }
+
+  .gift-admin-preview .text-xl {
+    font-size: 1rem;
+    line-height: 1.375rem;
+  }
+
+  .gift-admin-preview .text-2xl {
+    font-size: 1.25rem;
+    line-height: 1.625rem;
+  }
+
+  .gift-admin-preview .text-3xl {
+    font-size: 1.5rem;
+    line-height: 1.875rem;
+  }
+}

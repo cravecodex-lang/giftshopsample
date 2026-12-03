@@ -4,7 +4,6 @@ import { ArrowLeft, Check, ImagePlus, MessageCircleHeart, ShieldCheck, Star, X }
 import { Link } from 'react-router-dom';
 import './WriteReviewPage.css';
 
-const REVIEW_STORAGE_KEY = 'inbas-mr-mrs-gifts-reviews';
 const MAX_IMAGE_SIZE = 1024 * 1024;
 
 const readImage = (file) =>
@@ -57,32 +56,27 @@ function WriteReviewPage() {
 
     try {
       const formData = new FormData(event.currentTarget);
-      const storedReviews = JSON.parse(localStorage.getItem(REVIEW_STORAGE_KEY) ?? '[]');
-      if (!Array.isArray(storedReviews)) {
-        throw new Error('Saved review data is not in the expected format.');
-      }
-
       const review = {
-        id: crypto.randomUUID(),
         customerName: formData.get('customerName').trim(),
         email: formData.get('email').trim(),
+        productId: formData.get('productId').trim(),
         productName: formData.get('productName').trim(),
         rating,
         title: formData.get('title').trim(),
         description: formData.get('description').trim(),
         image: image ? await readImage(image) : null,
-        status: 'pending',
-        submittedAt: new Date().toISOString(),
       };
 
-      localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify([...storedReviews, review]));
+      const response = await fetch('/api/store/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(review),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Your review could not be saved.');
       setSubmitted(true);
     } catch (submissionError) {
-      setError(
-        submissionError instanceof SyntaxError
-          ? 'Saved review data could not be read. Please contact us before trying again.'
-          : submissionError.message || 'Your review could not be saved. Please try again.',
-      );
+      setError(submissionError.message || 'Your review could not be saved. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -98,9 +92,9 @@ function WriteReviewPage() {
       <div className="review-page__glow review-page__glow--two" aria-hidden="true" />
 
       <header className="review-page__header">
-        <Link to="/" className="review-page__brand" aria-label="Inba's Mr & Mrs Gifts home">
+        <Link to="/" className="review-page__brand" aria-label="Lina's Mr & Mrs Gifts home">
           <span className="review-page__brand-mark"><MessageCircleHeart size={20} /></span>
-          <span>INBA&apos;S <span>MR &amp; MRS GIFTS</span></span>
+          <span>LINA&apos;S <span>MR &amp; MRS GIFTS</span></span>
         </Link>
         <Link to="/#customer-reviews" className="review-page__back">
           <ArrowLeft size={16} />
@@ -128,9 +122,9 @@ function WriteReviewPage() {
               <p className="review-page__eyebrow">THANK YOU FOR SHARING</p>
               <h2>Your words are in good hands.</h2>
               <p className="review-success__copy">
-                Your review has been saved on this device and is awaiting approval. It won&apos;t appear publicly unless it is approved.
+                Your review has been sent to the store and is awaiting approval. It won&apos;t appear publicly unless it is approved.
               </p>
-              <Link to="/" className="review-page__submit">Back to Inba&apos;s</Link>
+              <Link to="/" className="review-page__submit">Back to Lina&apos;s</Link>
             </motion.section>
           ) : (
             <motion.form
@@ -160,6 +154,10 @@ function WriteReviewPage() {
                 <label className="review-field review-field--full">
                   <span>Product name <small>Optional</small></span>
                   <input name="productName" type="text" placeholder="What did you gift or receive?" maxLength={120} />
+                </label>
+                <label className="review-field review-field--full">
+                  <span>Product ID <small>Optional</small></span>
+                  <input name="productId" type="text" placeholder="For example, collection-photo-frame" maxLength={120} />
                 </label>
               </div>
 

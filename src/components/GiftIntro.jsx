@@ -51,7 +51,7 @@ function GiftIntro({ onReveal }) {
               <img
                 className="gift-intro__logo"
                 src="/Mr-and-Mrs-Gifts-logo.png"
-                alt="Inba’s Mr & Mrs Gifts"
+                alt="Lina's Mr & Mrs Gifts"
               />
             </div>
           </>

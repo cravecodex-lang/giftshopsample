@@ -281,7 +281,9 @@ function CategoriesPage({
     const matches = catalogProducts.filter((product) => {
       const matchesCategory = selectedProductCategory
         ? product.categoryId === selectedProductCategory.id || product.menuCategoryId === selectedProductCategory.id
-        : allowedIds.includes(product.id);
+        : allowedIds.includes(product.id)
+          || product.categoryId === selectedCategory?.id
+          || product.category === selectedCategory?.title;
       if (!matchesCategory) return false;
       if (minValue !== null && product.price < minValue) return false;
       if (maxValue !== null && product.price > maxValue) return false;

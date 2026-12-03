@@ -4,7 +4,7 @@ import './ProductCatalogue.css';
 
 const formatPrice = (price) => `₹${price.toLocaleString('en-IN')}`;
 
-function ProductPage({ product, pageNumber, isWishlisted, onToggleWishlist, onAddToBag }) {
+function ProductPage({ product, pageNumber, isWishlisted, onToggleWishlist, onPersonalize }) {
   if (!product) {
     return (
       <div className="catalogue-page catalogue-page--blank" aria-hidden="true" />
@@ -18,7 +18,7 @@ function ProductPage({ product, pageNumber, isWishlisted, onToggleWishlist, onAd
     <article className="catalogue-page" data-page-index={pageNumber - 1} aria-label={`${product.name}, page ${pageNumber}`}>
       <div className="catalogue-page__topline">
         <span>{product.category}</span>
-        <span>INBA&apos;S · MR &amp; MRS GIFTS</span>
+        <span>LINA&apos;S · MR &amp; MRS GIFTS</span>
       </div>
 
       <div className="catalogue-page__photograph">
@@ -52,9 +52,9 @@ function ProductPage({ product, pageNumber, isWishlisted, onToggleWishlist, onAd
           >
             <Heart size={17} fill={isWishlisted ? 'currentColor' : 'none'} />
           </button>
-          <button type="button" className="catalogue-page__add" onClick={() => onAddToBag(product)}>
+          <button type="button" className="catalogue-page__add" onClick={() => onPersonalize(product)}>
             <ShoppingBag size={15} />
-            Add to Bag
+            Personalize Order
           </button>
         </div>
       </div>
@@ -64,7 +64,7 @@ function ProductPage({ product, pageNumber, isWishlisted, onToggleWishlist, onAd
   );
 }
 
-function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onAddToBag }) {
+function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onPersonalize }) {
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 639px)').matches);
   const [pageIndex, setPageIndex] = useState(0);
   const [flip, setFlip] = useState(null);
@@ -264,7 +264,7 @@ function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onAddToBag 
           <p>THE GIFT EDIT</p>
           <h3>Thoughtfully chosen. Beautifully remembered.</h3>
         </div>
-        <span className="catalogue__brand">A COLLECTION BY INBA&apos;S</span>
+        <span className="catalogue__brand">A COLLECTION BY LINA&apos;S</span>
       </div>
 
       <div
@@ -289,7 +289,7 @@ function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onAddToBag 
         >
           <span className="catalogue-book__cover-rule" />
           <span className="catalogue-book__cover-mark"><Gift size={34} strokeWidth={1.4} /></span>
-          <span className="catalogue-book__cover-kicker">INBA&apos;S · MR &amp; MRS GIFTS</span>
+          <span className="catalogue-book__cover-kicker">LINA&apos;S · MR &amp; MRS GIFTS</span>
           <span className="catalogue-book__cover-title">The Gift Edit</span>
           <span className="catalogue-book__cover-subtitle">A collection of thoughtful surprises</span>
           <span className="catalogue-book__cover-open"><BookOpen size={16} /> Click to open</span>
@@ -308,7 +308,7 @@ function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onAddToBag 
                   pageNumber={productIndex + 1}
                   isWishlisted={product ? wishlistIds.includes(product.id) : false}
                   onToggleWishlist={onToggleWishlist}
-                  onAddToBag={onAddToBag}
+                  onPersonalize={onPersonalize}
                 />
               );
             })}
@@ -322,7 +322,11 @@ function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onAddToBag 
               aria-hidden="true"
             >
               <div className="catalogue-flip-sheet__face catalogue-flip-sheet__front">
-                <ProductPage product={products[flip.frontIndex]} pageNumber={flip.frontIndex + 1} />
+                <ProductPage
+                  product={products[flip.frontIndex]}
+                  pageNumber={flip.frontIndex + 1}
+                  onPersonalize={onPersonalize}
+                />
               </div>
               <div className="catalogue-flip-sheet__face catalogue-flip-sheet__back">
                 <ProductPage
@@ -330,7 +334,7 @@ function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onAddToBag 
                   pageNumber={flip.backIndex + 1}
                   isWishlisted={wishlistIds.includes(products[flip.backIndex]?.id)}
                   onToggleWishlist={onToggleWishlist}
-                  onAddToBag={onAddToBag}
+                  onPersonalize={onPersonalize}
                 />
               </div>
             </div>

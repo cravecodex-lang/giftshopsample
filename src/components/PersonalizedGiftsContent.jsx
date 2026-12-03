@@ -1,15 +1,26 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ShoppingBag, Star } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import PersonalizedProductCustomization, { ProductPreview } from './PersonalizedProductCustomization';
 import { personalizedProducts, recipientCategories } from '../data/personalizedData';
+import { ourCollectionProducts } from '../data/ourCollectionProducts';
 
 const formatPrice = (price) => `₹${price.toLocaleString('en-IN')}`;
 
 function PersonalizedGiftsContent({ onAddToBag, onBuyNow }) {
   const location = useLocation();
   const [savedCustomizations, setSavedCustomizations] = useState({});
-  const [catalogProducts, setCatalogProducts] = useState(personalizedProducts);
+  const [catalogProducts, setCatalogProducts] = useState(() => [
+    ...personalizedProducts,
+    ...ourCollectionProducts.map((product) => ({
+      ...product,
+      rating: 4.8,
+      reviewCount: 64,
+      description: `${product.name} is thoughtfully made for birthdays, anniversaries, weddings and memorable everyday gifting.`,
+      customizationOptions: ['photo', 'name', 'message', 'design'],
+      personalized: true,
+    })),
+  ]);
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/products?catalog=personalized', { signal: controller.signal })
@@ -17,7 +28,11 @@ function PersonalizedGiftsContent({ onAddToBag, onBuyNow }) {
         if (!response.ok) throw new Error('The personalized-gift catalog could not be loaded.');
         const catalog = await response.json();
         if (!Array.isArray(catalog.items)) throw new Error('The personalized-gift catalog response was invalid.');
-        setCatalogProducts(catalog.items);
+        setCatalogProducts((current) => {
+          const merged = new Map(current.map((product) => [product.id, product]));
+          catalog.items.forEach((product) => merged.set(product.id, product));
+          return [...merged.values()];
+        });
       })
       .catch((error) => {
         if (error.name === 'AbortError') return;
@@ -29,7 +44,19 @@ function PersonalizedGiftsContent({ onAddToBag, onBuyNow }) {
   const selectedProductId = location.pathname.startsWith('/personalized/')
     ? location.pathname.split('/')[2]
     : '';
-  const selectedProduct = catalogProducts.find((product) => product.id === selectedProductId);
+  const rawSelectedProduct = catalogProducts.find((product) => product.id === selectedProductId);
+  const selectedProduct = rawSelectedProduct
+    ? {
+        ...rawSelectedProduct,
+        customizationOptions: rawSelectedProduct.customizationOptions || ['photo', 'name', 'message', 'design'],
+        rating: rawSelectedProduct.rating || 4.8,
+        reviewCount: rawSelectedProduct.reviewCount || 64,
+        description: rawSelectedProduct.description || `${rawSelectedProduct.name} is thoughtfully made for birthdays, anniversaries, weddings and memorable everyday gifting.`,
+      }
+    : null;
+  const frequentlyBought = catalogProducts
+    .filter((product) => product.id !== selectedProductId)
+    .slice(0, 4);
 
   if (location.pathname.startsWith('/personalized/')) {
     if (!selectedProduct) {
@@ -61,6 +88,7 @@ function PersonalizedGiftsContent({ onAddToBag, onBuyNow }) {
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#7890A2]">{selectedProduct.category}</p>
             <h1 className="mt-3 font-display text-4xl leading-tight text-[#153B60] sm:text-5xl">{selectedProduct.name}</h1>
             <div className="mt-4 flex items-center gap-2 text-sm text-[#A9874D]"><Star size={16} fill="currentColor" /><span className="font-semibold">{selectedProduct.rating}</span><span className="text-[#7890A2]">· {selectedProduct.reviewCount} reviews</span></div>
+            <span className="mt-4 inline-flex rounded-full border border-[#CFE2D5] bg-[#F1F8F3] px-3 py-1.5 text-xs font-semibold text-[#397153]">In stock</span>
             <div className="mt-5 flex items-center gap-3">
               <span className="text-2xl font-semibold text-[#153B60]">{formatPrice(selectedProduct.price)}</span>
               {selectedProduct.originalPrice && <span className="text-sm text-[#8998A4] line-through">{formatPrice(selectedProduct.originalPrice)}</span>}
@@ -83,6 +111,28 @@ function PersonalizedGiftsContent({ onAddToBag, onBuyNow }) {
             </div>
           </div>
         </div>
+        {frequentlyBought.length > 0 && (
+          <div className="mt-14 border-t border-[#E1E8ED] pt-10">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9A793F]">Complete the gift</p>
+            <h2 className="mt-2 font-display text-3xl text-[#153B60]">Frequently bought together</h2>
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">
+              {frequentlyBought.map((product) => (
+                <article key={product.id} className="overflow-hidden rounded-[22px] border border-[#DFE7EC] bg-white shadow-[0_14px_36px_rgba(21,59,96,0.06)]">
+                  <Link to={`/personalized/${product.id}`} className="block">
+                    <img src={product.image} alt={product.name} loading="lazy" className="aspect-square w-full object-cover" />
+                  </Link>
+                  <div className="p-3 sm:p-4">
+                    <Link to={`/personalized/${product.id}`} className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-[#153B60] hover:text-[#3E6687]">{product.name}</Link>
+                    <p className="mt-2 text-base font-semibold text-[#153B60]">{formatPrice(product.price)}</p>
+                    <button type="button" onClick={() => onAddToBag(product)} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full border border-[#183B56] px-3 py-2 text-xs font-semibold text-[#183B56] transition hover:bg-[#183B56] hover:text-white">
+                      <ShoppingBag size={14} /> Add to Cart
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
     );
   }

@@ -32,6 +32,12 @@ export function ProductPreview({ product, name, message, photo, fontStyle, desig
   const [rotation, setRotation] = useState(-12);
   const dragStart = useRef(null);
   const isMug = product.categoryId === 'mugs';
+  const isCrystal = product.id?.includes('crystal') || product.categoryId === 'lamps';
+  const overlayTextStyle = fontStyle === 'Modern Sans'
+    ? 'font-sans'
+    : fontStyle === 'Handwritten'
+      ? 'italic'
+      : 'font-display';
 
   const handlePointerDown = (event) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -83,15 +89,23 @@ export function ProductPreview({ product, name, message, photo, fontStyle, desig
               </div>
             </div>
           ) : (
-            <div className={`relative w-full overflow-hidden rounded-[24px] bg-white shadow-[0_22px_35px_rgba(26,43,53,0.2)] ${isHero ? 'h-full max-w-none' : 'h-[270px] max-w-[300px]'}`}>
-              <img src={product.image} alt="" className="h-full w-full object-cover" />
-              <div className={`absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-xl p-3 shadow-md ${designColors[designStyle]}`}>
-                {photo && <img src={photo} alt="" className="h-12 w-12 shrink-0 rounded-full border-2 border-white object-cover" />}
-                <span className="min-w-0 text-left">
-                  <span className={`block break-words font-display text-lg leading-tight ${fontStyle === 'Modern Sans' ? 'font-sans' : ''} ${fontStyle === 'Handwritten' ? 'italic' : ''}`}>{name || product.name}</span>
-                  {message && <span className="mt-1 block break-words text-[10px] leading-4 opacity-85">{message}</span>}
-                </span>
-              </div>
+            <div className={`relative w-full overflow-hidden rounded-[24px] bg-[#EEF2F3] shadow-[0_22px_35px_rgba(26,43,53,0.2)] ${isHero ? 'h-full max-w-none' : 'h-[270px] max-w-[300px]'}`}>
+              <img src={product.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              {photo && (
+                <div
+                  className={`absolute z-10 overflow-hidden border-[3px] border-white/90 shadow-[0_8px_20px_rgba(10,35,55,0.28)] ${isCrystal ? 'left-[29%] top-[24%] h-[46%] w-[42%] rounded-[14%]' : 'left-[20%] top-[18%] h-[52%] w-[60%] rounded-[12%]'}`}
+                >
+                  <img src={photo} alt="" className="h-full w-full object-cover" />
+                </div>
+              )}
+              {(name || message) && (
+                <div
+                  className={`absolute z-20 max-w-[70%] rounded-lg px-3 py-2 text-center shadow-[0_5px_14px_rgba(10,35,55,0.18)] ${designColors[designStyle]} ${isCrystal ? 'bottom-[10%] left-1/2 -translate-x-1/2' : 'bottom-[8%] left-1/2 -translate-x-1/2'}`}
+                >
+                  {name && <span className={`block break-words text-sm leading-tight sm:text-lg ${overlayTextStyle}`}>{name}</span>}
+                  {message && <span className="mt-1 block max-w-[220px] break-words text-[9px] leading-3 opacity-90 sm:text-[11px]">{message}</span>}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -234,13 +248,14 @@ function PersonalizedProductCustomization({ product, onAddToBag, onBuyNow, onSav
         <div className="flex-1 overflow-y-auto p-5">
           {panelStep === 'edit' ? (
             <>
-              <div className="relative h-40 overflow-hidden rounded-[18px] border border-[#E4E8E8] bg-[#EEF2F3]">
-                <img src={photo || product.image} alt={photo ? 'Selected personalization photo' : product.name} className="h-full w-full object-cover" />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#071B2D]/80 to-transparent px-4 pb-3 pt-10 text-white">
-                  <p className="font-display text-lg">{name || 'Your name or monogram'}</p>
-                  {message && <p className="mt-0.5 line-clamp-1 text-xs text-white/85">{message}</p>}
-                </div>
-              </div>
+              <ProductPreview
+                product={product}
+                name={name}
+                message={message}
+                photo={photo}
+                fontStyle={fontStyle}
+                designStyle={designStyle}
+              />
 
               <div className="mt-5 space-y-5">
                 {options.includes('photo') && (

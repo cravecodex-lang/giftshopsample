@@ -47,6 +47,7 @@ import { personalizedProducts } from '../data/personalizedData';
 const navLinks = [
   { label: 'Home', href: '#home' },
   { label: 'Categories', href: '/categories' },
+  { label: 'New Arrivals', href: '/#new-arrivals' },
   { label: 'Relationship', href: '/personalized?category=couple-gifts' },
   { label: 'Farewell Gifts', href: '/categories?category=farewell-gifts#gift-categories' },
   { label: 'Hampers', href: '/categories?category=hampers#gift-categories' },
@@ -971,10 +972,34 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
 
 function CustomerReviews() {
   const [activeReview, setActiveReview] = useState(0);
-  const review = testimonials[activeReview];
+  const [approvedReviews, setApprovedReviews] = useState([]);
   const prefersReducedMotion = useReducedMotion();
+  useEffect(() => {
+    let active = true;
+    fetch('/api/store/reviews')
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Approved reviews could not be loaded.');
+        return result.items;
+      })
+      .then((items) => {
+        if (active) {
+          setApprovedReviews(items.map((item) => ({
+            name: item.customerName,
+            review: `${item.title}: ${item.description}`,
+            product: item.productName || 'Customer review',
+            rating: item.rating,
+          })));
+        }
+      })
+      .catch((error) => console.error('Approved storefront reviews could not be loaded.', error));
+    return () => { active = false; };
+  }, []);
+  const visibleReviews = approvedReviews.length ? approvedReviews : testimonials;
+  const activeIndex = activeReview % visibleReviews.length;
+  const review = visibleReviews[activeIndex];
   const transitionReview = (direction) => {
-    setActiveReview((index) => (index + direction + testimonials.length) % testimonials.length);
+    setActiveReview((index) => (index + direction + visibleReviews.length) % visibleReviews.length);
   };
 
   return (
@@ -1036,21 +1061,21 @@ function CustomerReviews() {
               Write a Review
             </Link>
             <span aria-live="polite" className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-2 text-[10px] font-semibold tracking-[0.12em] text-[#d9f1fc]">
-              {String(activeReview + 1).padStart(2, '0')} <span className="text-white/45">/ {String(testimonials.length).padStart(2, '0')}</span>
+              {String(activeIndex + 1).padStart(2, '0')} <span className="text-white/45">/ {String(visibleReviews.length).padStart(2, '0')}</span>
             </span>
           </div>
         </header>
 
         <article
           className="relative overflow-hidden rounded-[26px] border border-[#d9c180]/35 bg-[linear-gradient(125deg,rgba(255,255,255,.12),rgba(255,255,255,.045)_48%,rgba(55,112,151,.15))] p-5 shadow-[0_24px_80px_rgba(0,0,0,.28),inset_0_1px_0_rgba(255,255,255,.12)] backdrop-blur-xl sm:rounded-[32px] sm:p-8 lg:p-10"
-          aria-label={`Review ${activeReview + 1} of ${testimonials.length}`}
+          aria-label={`Review ${activeIndex + 1} of ${visibleReviews.length}`}
         >
           <div aria-hidden="true" className="pointer-events-none absolute inset-2 rounded-[20px] border border-white/[0.06] sm:inset-3 sm:rounded-[25px]" />
           <div className="relative grid items-center gap-7 lg:grid-cols-[1fr_0.7fr] lg:gap-10">
             <div className="min-w-0">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
-                  key={activeReview}
+                  key={activeIndex}
                   initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
@@ -1097,14 +1122,14 @@ function CustomerReviews() {
                     </div>
                   </div>
                   <div className="mt-5 flex items-center justify-center gap-2 lg:justify-start" role="group" aria-label="Choose a customer review">
-                    {testimonials.map((testimonial, index) => (
+                    {visibleReviews.map((testimonial, index) => (
                       <button
                         key={`${testimonial.name}-${index}`}
                         type="button"
                         onClick={() => setActiveReview(index)}
                         aria-label={`Show review by ${testimonial.name}`}
-                        aria-current={index === activeReview ? 'true' : undefined}
-                        className={`h-1.5 rounded-full transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ebd69c] ${index === activeReview ? 'w-7 bg-[#e6c980]' : 'w-1.5 bg-white/35 hover:bg-white/65'}`}
+                        aria-current={index === activeIndex ? 'true' : undefined}
+                        className={`h-1.5 rounded-full transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ebd69c] ${index === activeIndex ? 'w-7 bg-[#e6c980]' : 'w-1.5 bg-white/35 hover:bg-white/65'}`}
                       />
                     ))}
                   </div>
@@ -1162,6 +1187,10 @@ function HomePage() {
   const sparkleParallaxX = useTransform(smoothGiftPointerX, [-1, 1], [-8, 8]);
   const sparkleParallaxY = useTransform(smoothGiftPointerY, [-1, 1], [-7, 7]);
   const [cartItems, setCartItems] = useState([]);
+  const [publicStoreSettings, setPublicStoreSettings] = useState(null);
+  const [storeCategories, setStoreCategories] = useState(giftCategories);
+  const [liveCollectionProducts, setLiveCollectionProducts] = useState(ourCollectionProducts);
+  const [liveNewArrivals, setLiveNewArrivals] = useState([]);
   const [wishlistIds, setWishlistIds] = useState(['photo-frame', 'teddy-bear']);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedBudgetRange, setSelectedBudgetRange] = useState(null);
@@ -1176,6 +1205,71 @@ function HomePage() {
   const [designMessage, setDesignMessage] = useState('For all the little moments we treasure');
   const [customiseOpen, setCustomiseOpen] = useState(false);
   const [heroOffset, setHeroOffset] = useState({ x: 0, y: 0 });
+  useEffect(() => {
+    let active = true;
+    fetch('/api/store/settings')
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Store contact details could not be loaded.');
+        return result.settings;
+      })
+      .then((settings) => { if (active) setPublicStoreSettings(settings); })
+      .catch((error) => console.error('Public store contact details could not be loaded.', error));
+    return () => { active = false; };
+  }, []);
+  const routeCategories = useMemo(
+    () => storeCategories.map((category) => ({
+      ...category,
+      productIds: categoryProductIds[category.id] ?? [],
+    })),
+    [storeCategories],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const loadProducts = async () => {
+      try {
+        const response = await fetch('/api/products?catalog=collections', { signal: controller.signal });
+        if (!response.ok) throw new Error('The live product catalog could not be loaded.');
+        const result = await response.json();
+        if (!Array.isArray(result.items)) throw new Error('The live product catalog response was invalid.');
+        setLiveCollectionProducts(result.items);
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        console.error('Collection catalog request failed.', error);
+      }
+    };
+    const loadCategories = async () => {
+      try {
+        const response = await fetch('/api/categories', { signal: controller.signal });
+        if (!response.ok) throw new Error('Live gift categories could not be loaded.');
+        const result = await response.json();
+        if (!Array.isArray(result.items)) throw new Error('The live gift category response was invalid.');
+        setStoreCategories(result.items);
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        console.error('Gift category request failed.', error);
+      }
+    };
+    const loadNewArrivals = async () => {
+      try {
+        const response = await fetch('/api/products?catalog=collections&newArrivals=true&sort=newest', {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error('New arrival products could not be loaded.');
+        const result = await response.json();
+        if (!Array.isArray(result.items)) throw new Error('The new arrivals response was invalid.');
+        setLiveNewArrivals(result.items);
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        console.error('New arrivals request failed.', error);
+      }
+    };
+    loadProducts();
+    loadCategories();
+    loadNewArrivals();
+    return () => controller.abort();
+  }, []);
 
   const handleGiftPointerMove = (event) => {
     if (event.pointerType === 'touch' || prefersReducedMotion) return;
@@ -1191,22 +1285,27 @@ function HomePage() {
 
   const filteredProducts = useMemo(() => {
     if (selectedBudgetRange) {
-      return ourCollectionProducts.filter(
+      return liveCollectionProducts.filter(
         (product) => product.price >= selectedBudgetRange.min && product.price <= selectedBudgetRange.max,
       );
     }
 
-    if (selectedCategory === 'All') return ourCollectionProducts;
+    if (selectedCategory === 'All') return liveCollectionProducts;
 
     const selectedProductIds = categoryProductIds[selectedCategory] ?? [];
-    const matches = ourCollectionProducts.filter((product) => selectedProductIds.includes(product.id));
+    const selectedStoreCategory = storeCategories.find((category) => category.id === selectedCategory);
+    const matches = liveCollectionProducts.filter((product) =>
+      selectedProductIds.includes(product.id)
+      || product.categoryId === selectedCategory
+      || product.category === selectedStoreCategory?.title,
+    );
 
-    return matches.length > 0 ? matches : ourCollectionProducts;
-  }, [selectedCategory, selectedBudgetRange]);
+    return matches.length > 0 ? matches : liveCollectionProducts;
+  }, [liveCollectionProducts, selectedCategory, selectedBudgetRange, storeCategories]);
 
   const searchResults = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    const searchableProducts = [...products, ...personalizedProducts];
+    const searchableProducts = [...products, ...personalizedProducts, ...liveCollectionProducts];
     if (!term) return searchableProducts.slice(0, 6);
 
     return searchableProducts.filter(
@@ -1215,11 +1314,11 @@ function HomePage() {
         product.category.toLowerCase().includes(term) ||
         product.badge?.toLowerCase().includes(term),
     );
-  }, [searchTerm]);
+  }, [liveCollectionProducts, searchTerm]);
 
   const cartCount = cartItems.reduce((count, item) => count + item.quantity, 0);
   const wishlistProducts = wishlistIds
-    .map((id) => [...products, ...personalizedProducts, ...collectionProducts, ...ourCollectionProducts, ...bestSellingProducts].find((product) => product.id === id))
+    .map((id) => [...products, ...personalizedProducts, ...collectionProducts, ...liveCollectionProducts, ...bestSellingProducts].find((product) => product.id === id))
     .filter(Boolean);
 
   const handleAddToBag = (product, { openCart = true } = {}) => {
@@ -1287,7 +1386,7 @@ function HomePage() {
     return (
       <CategoriesPage
         products={products}
-        homeCategories={heroCategories}
+        homeCategories={routeCategories}
         cartItems={cartItems}
         cartCount={cartCount}
         wishlistIds={wishlistIds}
@@ -1404,7 +1503,7 @@ function HomePage() {
           <>
         <section id="categories" className="bg-white py-1 sm:py-2">
           <FeaturedCategoriesCarousel
-            categories={giftCategories}
+            categories={storeCategories}
             selectedCategory={selectedCategory}
             prefersReducedMotion={prefersReducedMotion}
             onSelectCategory={(categoryId) => {
@@ -1448,7 +1547,7 @@ function HomePage() {
                 products={filteredProducts}
                 wishlistIds={wishlistIds}
                 onToggleWishlist={toggleWishlist}
-                onAddToBag={handleAddToBag}
+                onPersonalize={handlePersonalizeProduct}
               />
             ) : (
               <div className="mx-auto max-w-xl rounded-3xl border border-[#D9E7EF] bg-white/80 px-6 py-10 text-center shadow-[0_20px_60px_rgba(24,59,86,0.06)] sm:px-10">
@@ -1468,6 +1567,27 @@ function HomePage() {
                   Browse all gifts
                 </button>
               </div>
+            )}
+          </div>
+        </section>
+
+        <section id="new-arrivals" className="bg-white py-10 sm:py-16">
+          <div className="mx-auto max-w-7xl px-4 lg:px-8">
+            <div className="mb-7">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#A9874D]">Freshly added to the collection</p>
+              <h2 className="mt-2 font-display text-[clamp(2rem,7vw,3rem)] leading-tight text-[#183B56]">New Arrivals</h2>
+            </div>
+            {liveNewArrivals.length > 0 ? (
+              <ProductCatalogue
+                products={liveNewArrivals}
+                wishlistIds={wishlistIds}
+                onToggleWishlist={toggleWishlist}
+                onPersonalize={handlePersonalizeProduct}
+              />
+            ) : (
+              <p className="rounded-2xl border border-dashed border-[#D9E7EF] bg-[#F8FBFF] px-5 py-8 text-center text-sm text-[#667B88]">
+                New gifts added to Collection products will appear here.
+              </p>
             )}
           </div>
         </section>
@@ -1582,8 +1702,8 @@ function HomePage() {
                 <div className="relative h-[200px] w-[200px] rounded-[28px] bg-[linear-gradient(135deg,#fef9f2,#eaf7fc)] p-4 shadow-[0_30px_80px_rgba(24,59,86,0.12)] sm:h-[240px] sm:w-[240px] sm:rounded-[32px]">
                   <div className="flex h-full items-center justify-center rounded-[24px] border border-[#D9E7EF] bg-white/70 text-[#183B56]">
                     <img
-                      src="/Inba’s Mr & Mrs Gifts Logo.png"
-                      alt="Mr & Mrs Gifts"
+                      src="/Lina's Mr & Mrs Gifts Logo.png"
+                      alt="Lina's Mr & Mrs Gifts"
                       className="max-h-full max-w-full object-contain"
                     />
                   </div>
@@ -1597,7 +1717,7 @@ function HomePage() {
                     {
                       label: 'Email',
                       Icon: Mail,
-                      href: gmailComposeUrl(contactConfig.email),
+                      href: gmailComposeUrl(publicStoreSettings?.contactEmail || contactConfig.email),
                       external: true,
                     },
                     {
@@ -1697,9 +1817,9 @@ function HomePage() {
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#87CEEB]">Contact</p>
             <ul className="mt-5 space-y-3 text-sm text-[#EAF7FC]">
-              <li>{contactConfig.email || 'Business email not configured'}</li>
-              <li>{contactConfig.phone || 'Business phone not configured'}</li>
-              <li>{contactConfig.address || 'Shop address not configured'}</li>
+              <li>{publicStoreSettings?.contactEmail || contactConfig.email || 'Business email not configured'}</li>
+              <li>{publicStoreSettings?.contactPhone || contactConfig.phone || 'Business phone not configured'}</li>
+              <li>{publicStoreSettings?.address || contactConfig.address || 'Shop address not configured'}</li>
             </ul>
             <div className="mt-6 flex items-center gap-3 text-[#EAF7FC]">
               <a href="#" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10"><Camera size={16} /></a>
