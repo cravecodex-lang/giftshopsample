@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://giftshopsample-api.onrender.com/api/:path*"
+    },
+    {
       "source": "/admin26/:path*",
       "destination": "/"
     }
