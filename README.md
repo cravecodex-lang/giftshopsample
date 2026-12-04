@@ -15,6 +15,10 @@ If the Node.js DNS resolver rejects MongoDB Atlas SRV lookups on a local network
 
 The Vite development server proxies `/api` requests to the Express API on port `5000`. To run only the frontend, use `npm run dev:client`. To run the API separately, use `npm run server`.
 
+## Customer Google sign-in
+
+Create a Google OAuth **Web application** client ID in Google Cloud Console. Add `http://localhost:5173` and the deployed storefront origin to its authorized JavaScript origins, then set `GOOGLE_CLIENT_ID` in the local `.env` file and in the Render API environment. The frontend loads this public client ID from the API; no Google client secret is needed. Google sign-in verifies the ID token on the server and stores the account in `customerlogin` and the admin `customers` collection.
+
 ## Contact enquiries
 
 `POST /api/contact` validates and stores contact messages in the `ContactEnquiry` MongoDB collection. Enquiries contain the customer name, email, phone, subject, and message. Authorized administrators can review these messages in the `/admin26/` workspace.
@@ -32,7 +36,7 @@ The admin API supports login, logout, session inspection/revocation, profile and
 ## Deploy the backend to Render with the Vercel frontend
 
 1. In Render, create a **Blueprint** from this repository and apply the included `render.yaml`. It creates a Node Web Service with `npm ci`, `npm start`, and `/health` health checks.
-2. Set the prompted Render variables: `MONGODB_URI`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`. Use the MongoDB Atlas connection string and a private admin password of at least 12 characters. Keep credentials in Render's environment settings; never commit them. Optionally add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` if online payments are needed.
+2. Set the prompted Render variables: `MONGODB_URI`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`. Use the MongoDB Atlas connection string and a private admin password of at least 12 characters. Keep credentials in Render's environment settings; never commit them. Set `GOOGLE_CLIENT_ID` to enable Google sign-in. Optionally add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` if online payments are needed.
 3. Wait for the Render service to deploy and for `/health` to report healthy. Copy the service's origin, for example `https://giftshopsample-api.onrender.com` (do not add `/api`).
 4. Commit and push the Vercel rewrite in `vercel.json` to the branch used by the Vercel project, then redeploy the frontend. The rewrite keeps browser requests same-origin, so no Vercel API URL environment variable or CORS configuration is needed.
 

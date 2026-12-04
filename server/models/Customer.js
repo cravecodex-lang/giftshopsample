@@ -4,7 +4,8 @@ const customerSchema = new mongoose.Schema(
   {
     email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254, unique: true },
     name: { type: String, required: true, trim: true, maxlength: 100 },
-    phone: { type: String, required: true, trim: true, maxlength: 30 },
+    phone: { type: String, trim: true, maxlength: 30, default: '' },
+    hasAccount: { type: Boolean, default: false },
     orderCount: { type: Number, default: 0, min: 0 },
     lifetimeValue: { type: Number, default: 0, min: 0 },
     lastOrderAt: { type: Date, default: null },

@@ -88,6 +88,28 @@ function AdminOperations({ section, admin, onLogout }) {
     };
   }, [isRestrictedAdminUsers, loadData, requestKey, section]);
 
+  useEffect(() => {
+    if (section !== 'customers') return undefined;
+    let active = true;
+    const refreshCustomers = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        await loadData(() => active);
+        if (active) setError('');
+      } catch (requestError) {
+        console.error('Customer records could not be refreshed.', requestError);
+        if (active) setError(requestError.message || 'Could not load customers.');
+      }
+    };
+    window.addEventListener('focus', refreshCustomers);
+    document.addEventListener('visibilitychange', refreshCustomers);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refreshCustomers);
+      document.removeEventListener('visibilitychange', refreshCustomers);
+    };
+  }, [loadData, section]);
+
   const refresh = async () => {
     await loadData();
   };
@@ -179,7 +201,7 @@ function AdminOperations({ section, admin, onLogout }) {
           <h2 id="operations-title" className="text-xl font-semibold">{title}</h2>
           <p className="mt-1 text-sm text-[#7B8C99]">
             {section === 'orders' && 'Review orders and move them through their fulfillment status.'}
-            {section === 'customers' && 'Customers are created automatically when an order is placed.'}
+            {section === 'customers' && 'Customers appear when they create an account or place an order.'}
             {section === 'discounts' && 'Create discount codes and control their eligibility.'}
             {section === 'reviews' && 'Approve customer reviews before they appear publicly.'}
             {section === 'store-settings' && 'Manage public contact details, delivery fees, and payment availability.'}
@@ -240,11 +262,11 @@ function AdminOperations({ section, admin, onLogout }) {
 
       {section === 'customers' && (
         <div className="overflow-x-auto rounded-2xl border border-[#E2E9ED] bg-white">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-[#F8FAFB] text-xs uppercase tracking-wide text-[#718293]"><tr><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Phone</th><th className="px-4 py-3">Orders</th><th className="px-4 py-3">Lifetime value</th><th className="px-4 py-3">Last order</th></tr></thead>
+          <table className="w-full min-w-[860px] text-left text-sm">
+            <thead className="bg-[#F8FAFB] text-xs uppercase tracking-wide text-[#718293]"><tr><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Phone</th><th className="px-4 py-3">Account</th><th className="px-4 py-3">Orders</th><th className="px-4 py-3">Lifetime value</th><th className="px-4 py-3">Last order</th></tr></thead>
             <tbody className="divide-y divide-[#EDF0F2]">
-              {items.map((customer) => <tr key={customer._id}><td className="px-4 py-4"><p className="font-semibold">{customer.name}</p><a className="mt-1 block text-xs text-[#607D91]" href={`mailto:${customer.email}`}>{customer.email}</a></td><td className="px-4 py-4">{customer.phone}</td><td className="px-4 py-4">{customer.orderCount}</td><td className="px-4 py-4">₹{Number(customer.lifetimeValue).toLocaleString('en-IN')}</td><td className="px-4 py-4">{customer.lastOrderAt ? new Date(customer.lastOrderAt).toLocaleDateString('en-IN') : '—'}</td></tr>)}
-              {!isLoading && items.length === 0 && <tr><td colSpan="5" className="px-4 py-12 text-center text-[#8795A0]">Customers will appear after the first order is placed.</td></tr>}
+              {items.map((customer) => <tr key={customer._id}><td className="px-4 py-4"><p className="font-semibold">{customer.name}</p><a className="mt-1 block text-xs text-[#607D91]" href={`mailto:${customer.email}`}>{customer.email}</a></td><td className="px-4 py-4">{customer.phone || '—'}</td><td className="px-4 py-4">{customer.hasAccount ? 'Registered' : 'Guest'}</td><td className="px-4 py-4">{customer.orderCount}</td><td className="px-4 py-4">₹{Number(customer.lifetimeValue).toLocaleString('en-IN')}</td><td className="px-4 py-4">{customer.lastOrderAt ? new Date(customer.lastOrderAt).toLocaleDateString('en-IN') : '—'}</td></tr>)}
+              {!isLoading && items.length === 0 && <tr><td colSpan="6" className="px-4 py-12 text-center text-[#8795A0]">Customers will appear after they create an account or place an order.</td></tr>}
             </tbody>
           </table>
           <div className="flex items-center justify-between border-t border-[#EDF0F2] px-4 py-3 text-xs text-[#718293]"><span>Page {page} of {pages}</span><div className="flex gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">Previous</button><button type="button" disabled={page >= pages} onClick={() => setPage((value) => value + 1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">Next</button></div></div>

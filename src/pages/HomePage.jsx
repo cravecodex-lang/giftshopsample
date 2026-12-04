@@ -946,7 +946,7 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
                     className={`group min-w-[82px] shrink-0 text-center transition sm:min-w-[136px] ${selectedCategory === category.id ? 'opacity-100' : 'opacity-95'}`}
                   >
                     <span className={`mx-auto mb-0 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full transition group-hover:scale-[1.02] sm:mb-2 sm:h-32 sm:w-32 ${selectedCategory === category.id ? 'ring-4 ring-[#183B56]/10' : ''}`}>
-                      <img src={category.image} alt="" className="h-full w-full object-cover" />
+                      <img src={category.image || '/gift-box-3d.png'} alt="" className="h-full w-full object-cover" />
                     </span>
                     <span className="block text-center text-[12px] font-medium leading-tight text-[#183B56] sm:text-[14px]">
                       {featuredCategoryLabels[category.id] ?? category.title}
@@ -955,7 +955,7 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
                 ) : (
                   <div key={category.id} className="min-w-[82px] shrink-0 text-center opacity-95 sm:min-w-[136px]">
                     <span className="mx-auto mb-0 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full sm:mb-2 sm:h-32 sm:w-32">
-                      <img src={category.image} alt="" className="h-full w-full object-cover" />
+                      <img src={category.image || '/gift-box-3d.png'} alt="" className="h-full w-full object-cover" />
                     </span>
                     <span className="block text-center text-[12px] font-medium leading-tight text-[#183B56] sm:text-[14px]">
                       {featuredCategoryLabels[category.id] ?? category.title}
@@ -1243,6 +1243,8 @@ function HomePage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    let active = true;
+    let categoryRequestVersion = 0;
     const loadProducts = async () => {
       try {
         const response = await fetch('/api/products?catalog=collections', { signal: controller.signal });
@@ -1256,14 +1258,15 @@ function HomePage() {
       }
     };
     const loadCategories = async () => {
+      const requestVersion = ++categoryRequestVersion;
       try {
-        const response = await fetch('/api/categories', { signal: controller.signal });
+        const response = await fetch('/api/categories', { cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw new Error('Live gift categories could not be loaded.');
         const result = await response.json();
         if (!Array.isArray(result.items)) throw new Error('The live gift category response was invalid.');
-        setStoreCategories(result.items);
+        if (active && requestVersion === categoryRequestVersion) setStoreCategories(result.items);
       } catch (error) {
-        if (error.name === 'AbortError') return;
+        if (error.name === 'AbortError' || !active || requestVersion !== categoryRequestVersion) return;
         console.error('Gift category request failed.', error);
       }
     };
@@ -1284,7 +1287,17 @@ function HomePage() {
     loadProducts();
     loadCategories();
     loadNewArrivals();
-    return () => controller.abort();
+    const refreshCategories = () => {
+      if (document.visibilityState === 'visible') loadCategories();
+    };
+    window.addEventListener('focus', refreshCategories);
+    document.addEventListener('visibilitychange', refreshCategories);
+    return () => {
+      active = false;
+      controller.abort();
+      window.removeEventListener('focus', refreshCategories);
+      document.removeEventListener('visibilitychange', refreshCategories);
+    };
   }, []);
 
   const handleGiftPointerMove = (event) => {

@@ -19,6 +19,7 @@ import {
   verifyAdminPassword,
 } from './adminAuth.js';
 import { connectToDatabase } from './db.js';
+import customerAuthRouter from './customerAuth.js';
 import { ensureCatalogMigrated } from './catalogMigration.js';
 import { parseDateRange } from './dateRange.js';
 import { parseProductImageDataUrl } from './productImage.js';
@@ -98,9 +99,11 @@ async function ensureCatalogDatabase(_request, response, next) {
 }
 
 app.use('/api/orders', ensureCatalogDatabase, orderRouter);
+app.use('/api/customer-auth', ensureCatalogDatabase, customerAuthRouter);
 app.use('/api/store', ensureCatalogDatabase, publicStoreRouter);
 
 app.get('/api/categories', ensureCatalogDatabase, async (_request, response) => {
+  response.set('Cache-Control', 'no-store');
   const storedCategories = await ProductCategory.find().sort({ sortOrder: 1, title: 1 }).lean();
   const items = mergeCategoryCatalog(storedCategories);
   return response.json({ items, total: items.length });
@@ -336,7 +339,7 @@ app.get('/api/admin/overview', requireAdmin, async (request, response) => {
     }),
     Product.find().lean(),
     Order.countDocuments({ status: { $ne: 'cancelled' } }),
-    Customer.countDocuments({ orderCount: { $gt: 0 } }),
+    Customer.countDocuments(),
     Order.aggregate([
       {
         $match: {
