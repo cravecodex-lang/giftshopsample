@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import AdminCatalog from './AdminCatalog.jsx';
 import AdminOperations from './AdminOperations.jsx';
+import { readJsonResponse } from '../data/readJsonResponse.js';
 
 function localDateInputValue(date) {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60 * 1000);
@@ -91,7 +92,7 @@ const previewOverview = {
   totalEnquiries: 24,
   enquiriesInRange: 7,
   totalProducts: '—',
-  lowStockProducts: '—',
+  outOfStockProducts: '—',
   totalOrders: '—',
   totalCustomers: '—',
   revenueInRange: 0,
@@ -151,16 +152,15 @@ function AdminWorkspace({ admin, onLogout, preview = false }) {
       setIsLoading(true);
       setError('');
       const query = new URLSearchParams({ page: String(page), search });
-      const overviewQuery = new URLSearchParams(dateRange);
+      const overviewQuery = new URLSearchParams({
+        ...dateRange,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
 
       try {
         const [overviewResponse, enquiriesResponse] = await Promise.all([
-          fetch(`/api/admin/overview?${overviewQuery.toString()}`),
-          fetch(`/api/admin/enquiries?${query.toString()}`),
-        ]);
-        const [overviewResult, enquiriesResult] = await Promise.all([
-          overviewResponse.json(),
-          enquiriesResponse.json(),
+          fetch(`/api/admin/overview?${overviewQuery.toString()}`, { cache: 'no-store' }),
+          fetch(`/api/admin/enquiries?${query.toString()}`, { cache: 'no-store' }),
         ]);
         if (!active) return;
 
@@ -169,6 +169,10 @@ function AdminWorkspace({ admin, onLogout, preview = false }) {
           await onLogout();
           return;
         }
+        const [overviewResult, enquiriesResult] = await Promise.all([
+          readJsonResponse(overviewResponse),
+          readJsonResponse(enquiriesResponse),
+        ]);
         if (!overviewResponse.ok) throw new Error(overviewResult.error || 'Could not load the dashboard.');
         if (!enquiriesResponse.ok) throw new Error(enquiriesResult.error || 'Could not load contact enquiries.');
 
@@ -258,9 +262,9 @@ function AdminWorkspace({ admin, onLogout, preview = false }) {
       icon: UsersRound,
     },
     {
-      label: 'Inventory alerts',
-      value: visibleOverview?.lowStockProducts ?? '—',
-      description: 'Tracked products at or below their alert level.',
+      label: 'Out of stock',
+      value: visibleOverview?.outOfStockProducts ?? '—',
+      description: 'Tracked products with no remaining stock.',
       icon: Boxes,
     },
   ];

@@ -11,6 +11,7 @@ import {
 } from './catalog.js';
 import Product from './models/Product.js';
 import ProductCategory from './models/ProductCategory.js';
+import { parseProductImageDataUrl } from './productImage.js';
 
 const router = express.Router();
 const productFields = [
@@ -27,6 +28,7 @@ const productFields = [
   'stock',
   'lowStockThreshold',
   'trackInventory',
+  'isInStock',
   'isActive',
   'isBestSeller',
   'isNewArrival',
@@ -53,6 +55,10 @@ function validImageUrl(value) {
   } catch {
     return false;
   }
+}
+
+function publicProduct(product) {
+  return mergeProductCatalog([product.toObject()]).find((item) => item.id === product.id);
 }
 
 function normalizeProduct(body, current = {}) {
@@ -88,7 +94,14 @@ function normalizeProduct(body, current = {}) {
     }
     product.originalPrice = Number(product.originalPrice);
   }
-  if (!validImageUrl(product.image || '')) return { error: 'Use an HTTPS image URL or a path within the site.' };
+  const image = product.image || '';
+  const validProductImage = image === ''
+    || (typeof image === 'string' && (image.startsWith('data:')
+      ? Boolean(parseProductImageDataUrl(image))
+      : validImageUrl(image)));
+  if (!validProductImage) {
+    return { error: 'Upload a valid JPG, PNG, or WebP image under 1 MB, or use a valid site image path.' };
+  }
   if (product.images === undefined) product.images = [];
   if (!Array.isArray(product.images) || product.images.some((image) => !validImageUrl(image))) {
     return { error: 'Product images must be HTTPS URLs or paths within the site.' };
@@ -101,7 +114,7 @@ function normalizeProduct(body, current = {}) {
       product[field] = Number(product[field]);
     }
   }
-  for (const field of ['trackInventory', 'isActive', 'isBestSeller', 'isNewArrival']) {
+  for (const field of ['trackInventory', 'isInStock', 'isActive', 'isBestSeller', 'isNewArrival']) {
     if (product[field] !== undefined && typeof product[field] !== 'boolean') {
       return { error: `${field} must be true or false.` };
     }
@@ -124,7 +137,7 @@ function normalizeProduct(body, current = {}) {
   value.category = product.category.trim();
   value.price = Number(product.price);
   value.description = (product.description || '').trim();
-  value.image = (product.image || '').trim();
+  value.image = (product.image || '/gift-box-3d.png').trim();
   return { value };
 }
 
@@ -146,6 +159,9 @@ router.get('/products', async (request, response) => {
 
 router.post('/products', requireAdminRole('super_admin', 'manager'), async (request, response) => {
   const body = request.body || {};
+  if (typeof body.isInStock !== 'boolean') {
+    return response.status(400).json({ error: 'Choose In stock or Out of stock.' });
+  }
   const nameSeed = typeof body.name === 'string' && body.name.trim() ? body.name : 'gift';
   const id = typeof body.id === 'string' && body.id.trim()
     ? slugify(body.id)
@@ -157,8 +173,8 @@ router.post('/products', requireAdminRole('super_admin', 'manager'), async (requ
     return response.status(409).json({ error: 'A product with that ID already exists.' });
   }
   const normalized = normalizeProduct(prepareNewCollectionProduct(body), {
-    stock: null,
     trackInventory: false,
+    isInStock: body.isInStock,
     catalog: 'collections',
     isNewArrival: true,
   });
@@ -166,7 +182,7 @@ router.post('/products', requireAdminRole('super_admin', 'manager'), async (requ
 
   try {
     const product = await Product.create({ ...normalized.value, id });
-    return response.status(201).json({ item: product });
+    return response.status(201).json({ item: publicProduct(product) });
   } catch (error) {
     if (error.code === 11000) return response.status(409).json({ error: 'A product with that ID already exists.' });
     throw error;
@@ -186,7 +202,7 @@ router.patch('/products/:id', requireAdminRole('super_admin', 'manager'), async 
     { ...normalized.value, id },
     { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
   );
-  return response.json({ item });
+  return response.json({ item: publicProduct(item) });
 });
 
 router.delete('/products/:id', requireAdminRole('super_admin', 'manager'), async (request, response) => {
@@ -210,19 +226,13 @@ router.patch('/products/:id/inventory', requireAdminRole('super_admin', 'manager
   const currentRecord = await Product.findOne({ id }).lean();
   const current = currentRecord || staticProductsById.get(id);
   if (!current) return response.status(404).json({ error: 'Product not found.' });
-  const { stock, lowStockThreshold = current.lowStockThreshold ?? 10 } = request.body || {};
-  if (
-    !Number.isInteger(Number(stock))
-    || Number(stock) < 0
-    || !Number.isInteger(Number(lowStockThreshold))
-    || Number(lowStockThreshold) < 0
-  ) {
-    return response.status(400).json({ error: 'Stock and low-stock threshold must be non-negative whole numbers.' });
+  const { isInStock } = request.body || {};
+  if (typeof isInStock !== 'boolean') {
+    return response.status(400).json({ error: 'Choose In stock or Out of stock.' });
   }
   const normalized = normalizeProduct({
-    stock: Number(stock),
-    lowStockThreshold: Number(lowStockThreshold),
-    trackInventory: true,
+    isInStock,
+    trackInventory: false,
   }, current);
   if (normalized.error) return response.status(400).json({ error: normalized.error });
   const item = await Product.findOneAndUpdate(
@@ -230,7 +240,7 @@ router.patch('/products/:id/inventory', requireAdminRole('super_admin', 'manager
     { ...normalized.value, id },
     { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
   );
-  return response.json({ item });
+  return response.json({ item: publicProduct(item) });
 });
 
 router.get('/categories', async (request, response) => {

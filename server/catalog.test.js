@@ -34,6 +34,36 @@ test('hidden products are excluded and newly created products are included', () 
   assert.equal(withHidden.some((product) => product.id === 'luxury-hamper'), true);
 });
 
+test('products without an image use the storefront gift image', () => {
+  const product = mergeProductCatalog([
+    { id: 'new-gift', name: 'New gift', category: 'Gifts', price: 100, image: '' },
+  ]).find((item) => item.id === 'new-gift');
+
+  assert.equal(product.image, '/gift-box-3d.png');
+});
+
+test('uploaded product images are served through a versioned image URL', () => {
+  const product = mergeProductCatalog([{
+    id: 'uploaded-gift',
+    image: 'data:image/png;base64,iVBORw0KGgo=',
+    updatedAt: '2026-12-04T06:09:00.000Z',
+  }]).find((item) => item.id === 'uploaded-gift');
+
+  assert.equal(product.image, '/api/products/uploaded-gift/image?v=1796364540000');
+});
+
+test('availability uses binary status and derives it for legacy quantity-tracked products', () => {
+  const products = mergeProductCatalog([
+    { id: 'legacy-out', trackInventory: true, stock: 0 },
+    { id: 'legacy-in', trackInventory: true, stock: 2 },
+    { id: 'manual-out', isInStock: false },
+  ]);
+
+  assert.equal(products.find((product) => product.id === 'legacy-out').isInStock, false);
+  assert.equal(products.find((product) => product.id === 'legacy-in').isInStock, true);
+  assert.equal(products.find((product) => product.id === 'manual-out').isInStock, false);
+});
+
 test('new-arrival listings include only products flagged for the section', () => {
   const products = filterNewArrivals([
     { id: 'arrival-gift', isNewArrival: true },

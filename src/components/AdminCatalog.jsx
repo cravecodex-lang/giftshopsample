@@ -1,22 +1,34 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Boxes, Check, Edit3, Package, Plus, RefreshCw, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Boxes, Check, Edit3, ImagePlus, Package, Plus, RefreshCw, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { readJsonResponse } from '../data/readJsonResponse.js';
 
 const fieldClass = 'mt-1 h-10 w-full rounded-lg border border-[#DDE5EA] bg-white px-3 text-sm text-[#29465C] outline-none focus:border-[#65A7A0] focus:ring-4 focus:ring-[#65A7A0]/10';
 const primaryButtonClass = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#173C55] px-4 text-sm font-semibold text-white transition hover:bg-[#214D69] disabled:cursor-wait disabled:opacity-60';
+const maxProductImageBytes = 1024 * 1024;
+const allowedProductImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+const readImage = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Could not read the image. Please choose another file.'));
+    reader.readAsDataURL(file);
+  });
 
 async function requestApi(url, options = {}, onUnauthorized) {
   const response = await fetch(url, {
+    cache: 'no-store',
     ...options,
     headers: {
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
       ...options.headers,
     },
   });
-  const result = await response.json();
   if (response.status === 401) {
     await onUnauthorized();
     throw new Error('Your admin session has expired. Please sign in again.');
   }
+  const result = await readJsonResponse(response);
   if (!response.ok) throw new Error(result.error || 'The request could not be completed.');
   return result;
 }
@@ -32,7 +44,9 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
   const [includeHidden, setIncludeHidden] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [editingCategory, setEditingCategory] = useState(null);
-  const [inventoryDrafts, setInventoryDrafts] = useState({});
+  const [availabilityDrafts, setAvailabilityDrafts] = useState({});
+  const [uploadedImage, setUploadedImage] = useState(null);
+  const productImageInputRef = useRef(null);
   const canManage = admin.role !== 'staff';
 
   const loadData = useCallback(async (active = () => true) => {
@@ -43,13 +57,9 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
     if (!active()) return;
     setProducts(productResult.items);
     setCategories(categoryResult.items);
-    setInventoryDrafts(Object.fromEntries(productResult.items.map((product) => [
-      product.id,
-      {
-        stock: product.stock ?? '',
-        lowStockThreshold: product.lowStockThreshold ?? 10,
-      },
-    ])));
+    setAvailabilityDrafts(Object.fromEntries(
+      productResult.items.map((product) => [product.id, product.isInStock !== false]),
+    ));
   }, [includeHidden, onLogout]);
 
   const dataKey = `${section}:${includeHidden}`;
@@ -94,13 +104,39 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
         ? 'New Arrivals'
         : 'Products';
 
+  const handleProductImageChange = async (event) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!allowedProductImageTypes.includes(file.type)) {
+      setError('Choose a JPG, PNG, or WebP image.');
+      input.value = '';
+      setUploadedImage(null);
+      return;
+    }
+    if (file.size > maxProductImageBytes) {
+      setError('Choose an image that is 1 MB or smaller.');
+      input.value = '';
+      setUploadedImage(null);
+      return;
+    }
+    try {
+      setError('');
+      setUploadedImage({ name: file.name, data: await readImage(file) });
+    } catch (imageError) {
+      console.error('Product image could not be read.', imageError);
+      setError(imageError.message || 'Could not read the selected image.');
+      input.value = '';
+      setUploadedImage(null);
+    }
+  };
+
   const submitProduct = async (event) => {
     event.preventDefault();
     setIsSaving(true);
     setError('');
     setNotice('');
     const formData = new FormData(event.currentTarget);
-    const stockValue = String(formData.get('stock') || '').trim();
     const body = {
       name: String(formData.get('name') || '').trim(),
       category: String(formData.get('category') || '').trim(),
@@ -110,26 +146,32 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
         : 'collections',
       isNewArrival: editingProduct?.id ? formData.get('isNewArrival') === 'on' : true,
       price: Number(formData.get('price')),
-      image: String(formData.get('image') || '').trim(),
       description: String(formData.get('description') || '').trim(),
       sku: String(formData.get('sku') || '').trim(),
-      trackInventory: Boolean(formData.get('trackInventory')) || Boolean(stockValue),
+      trackInventory: false,
+      isInStock: formData.get('isInStock') === 'in-stock',
     };
-    if (stockValue) body.stock = Number(stockValue);
-    const thresholdValue = String(formData.get('lowStockThreshold') || '').trim();
-    if (thresholdValue) body.lowStockThreshold = Number(thresholdValue);
 
     try {
-      const path = editingProduct
+      const isEditingProduct = Boolean(editingProduct?.id);
+      const path = isEditingProduct
         ? `/api/admin/store/products/${encodeURIComponent(editingProduct.id)}`
         : '/api/admin/store/products';
+      const imageFile = formData.get('productImage');
+      if (imageFile instanceof File && imageFile.size > 0) {
+        if (!allowedProductImageTypes.includes(imageFile.type) || imageFile.size > maxProductImageBytes) {
+          throw new Error('Choose a JPG, PNG, or WebP image that is 1 MB or smaller.');
+        }
+        body.image = await readImage(imageFile);
+      }
       await requestApi(path, {
-        method: editingProduct ? 'PATCH' : 'POST',
+        method: isEditingProduct ? 'PATCH' : 'POST',
         body: JSON.stringify(body),
       }, onLogout);
       await loadData();
       setEditingProduct(null);
-      setNotice(editingProduct
+      setUploadedImage(null);
+      setNotice(isEditingProduct
         ? 'Product changes saved.'
         : 'Product added to Collection products and New Arrivals.');
     } catch (requestError) {
@@ -170,27 +212,20 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
     }
   };
 
-  const saveInventory = async (product) => {
-    const draft = inventoryDrafts[product.id] || {};
-    if (String(draft.stock).trim() === '') {
-      setError('Enter the current stock quantity before saving inventory.');
-      return;
-    }
+  const saveAvailability = async (product) => {
+    const isInStock = availabilityDrafts[product.id] ?? (product.isInStock !== false);
     setError('');
     setNotice('');
     try {
       await requestApi(`/api/admin/store/products/${encodeURIComponent(product.id)}/inventory`, {
         method: 'PATCH',
-        body: JSON.stringify({
-          stock: Number(draft.stock),
-          lowStockThreshold: Number(draft.lowStockThreshold),
-        }),
+        body: JSON.stringify({ isInStock }),
       }, onLogout);
       await loadData();
-      setNotice(`Inventory updated for ${product.name}.`);
+      setNotice(`Availability updated for ${product.name}.`);
     } catch (requestError) {
-      console.error('Product inventory could not be updated.', requestError);
-      setError(requestError.message || 'Could not update inventory.');
+      console.error('Product availability could not be updated.', requestError);
+      setError(requestError.message || 'Could not update availability.');
     }
   };
 
@@ -269,7 +304,7 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
           <h2 id="catalog-title" className="text-xl font-semibold">{title}</h2>
           <p className="mt-1 text-sm text-[#7B8C99]">
             {section === 'inventory'
-              ? 'Set stock quantities and low-stock alert levels.'
+              ? 'Set stock quantities and see which products are in or out of stock.'
               : section === 'categories'
                 ? 'Organize the categories shown in your catalog.'
                 : section === 'new-arrivals'
@@ -291,7 +326,15 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
             </label>
           )}
           {(section === 'products' || section === 'new-arrivals') && canManage && (
-            <button type="button" onClick={() => setEditingProduct({})} className={primaryButtonClass}>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingProduct({});
+                setUploadedImage(null);
+                setError('');
+              }}
+              className={primaryButtonClass}
+            >
               <Plus size={16} />
               Add product
             </button>
@@ -329,6 +372,7 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
               onClick={() => {
                 setEditingProduct(null);
                 setEditingCategory(null);
+                setUploadedImage(null);
               }}
               className="text-sm text-[#718293] hover:text-[#173C55]"
             >
@@ -370,52 +414,89 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                   {categories.map((category) => <option key={category.id} value={category.id} />)}
                 </datalist>
               </label>
-              <label className="text-xs font-semibold text-[#526777]">
-                Store section
-                  <select name="catalog" defaultValue={editingProduct?.catalog || 'collections'} disabled={!editingProduct?.id} className={fieldClass}>
-                  <option value="collections">Collections</option>
-                  <option value="featured">Featured gifts</option>
-                  <option value="personalized">Personalized gifts</option>
-                </select>
-              </label>
+              {editingProduct?.id && (
+                <label className="text-xs font-semibold text-[#526777]">
+                  Store section
+                  <select name="catalog" defaultValue={editingProduct.catalog || 'collections'} className={fieldClass}>
+                    <option value="collections">Collections</option>
+                    <option value="featured">Featured gifts</option>
+                    <option value="personalized">Personalized gifts</option>
+                  </select>
+                </label>
+              )}
               <label className="text-xs font-semibold text-[#526777]">
                 Price (INR)
                 <input name="price" type="number" min="0" max="10000000" step="0.01" defaultValue={editingProduct?.price ?? ''} required className={fieldClass} />
               </label>
               <label className="text-xs font-semibold text-[#526777]">
-                Image URL or site path
-                <input name="image" defaultValue={editingProduct?.image || ''} maxLength="2048" className={fieldClass} />
-              </label>
-              <label className="text-xs font-semibold text-[#526777]">
-                SKU
+                SKU / product code (optional)
                 <input name="sku" defaultValue={editingProduct?.sku || ''} maxLength="80" className={fieldClass} />
+                <span className="mt-1 block font-normal text-[#8795A0]">Internal product code. Leave blank if you do not use one.</span>
               </label>
               <label className="text-xs font-semibold text-[#526777]">
                 Description
                 <input name="description" defaultValue={editingProduct?.description || ''} maxLength="4000" className={fieldClass} />
               </label>
               <label className="text-xs font-semibold text-[#526777]">
-                Stock quantity (optional)
-                <input name="stock" type="number" min="0" step="1" defaultValue={editingProduct?.stock ?? ''} className={fieldClass} />
+                Availability
+                <select
+                  name="isInStock"
+                  defaultValue={editingProduct?.isInStock === false ? 'out-of-stock' : 'in-stock'}
+                  className={fieldClass}
+                >
+                  <option value="in-stock">In stock</option>
+                  <option value="out-of-stock">Out of stock</option>
+                </select>
               </label>
-              <label className="text-xs font-semibold text-[#526777]">
-                Low-stock alert at
-                <input name="lowStockThreshold" type="number" min="0" step="1" defaultValue={editingProduct?.lowStockThreshold ?? 10} className={fieldClass} />
-              </label>
-              <label className="flex items-center gap-2 self-end pb-3 text-xs font-medium text-[#526777]">
-                <input name="trackInventory" type="checkbox" defaultChecked={editingProduct?.trackInventory || false} className="accent-[#20837D]" />
-                Track stock for this product
-              </label>
-              <label className="flex items-center gap-2 self-end pb-3 text-xs font-medium text-[#526777]">
-                <input
-                  name="isNewArrival"
-                  type="checkbox"
-                  defaultChecked={editingProduct?.id ? editingProduct.isNewArrival === true : true}
-                  disabled={!editingProduct?.id}
-                  className="accent-[#20837D]"
+              <div className="flex items-center gap-4 rounded-xl border border-dashed border-[#CAD9DF] bg-[#FAFCFC] p-4 md:col-span-3">
+                <img
+                  src={uploadedImage?.data || editingProduct?.image || '/gift-box-3d.png'}
+                  alt={editingProduct?.name || 'Product image preview'}
+                  className="h-20 w-20 rounded-lg border border-[#E2E9ED] bg-white object-cover"
                 />
-                Show in New Arrivals
-              </label>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-[#29465C]">Product image</p>
+                  <p className="mt-1 text-xs text-[#718293]">
+                    JPG, PNG, or WebP up to 1 MB. It will be saved with this product and shown in Collections and New Arrivals.
+                  </p>
+                  {uploadedImage && <p className="mt-1 truncate text-xs text-[#20837D]">{uploadedImage.name}</p>}
+                  {!uploadedImage && !editingProduct?.image && (
+                    <p className="mt-1 text-xs text-[#8795A0]">A gift-box image is used if you skip the upload.</p>
+                  )}
+                  <input
+                    ref={productImageInputRef}
+                    name="productImage"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleProductImageChange}
+                    aria-label="Upload product image"
+                    className="sr-only"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => productImageInputRef.current?.click()}
+                    className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-[#DDE5EA] bg-white px-3 text-xs font-semibold text-[#526777] hover:bg-[#F2F7F7]"
+                  >
+                    <ImagePlus size={15} />
+                    {uploadedImage || editingProduct?.image ? 'Change image' : 'Upload image'}
+                  </button>
+                </div>
+              </div>
+              {editingProduct?.id ? (
+                <label className="flex items-center gap-2 self-end pb-3 text-xs font-medium text-[#526777]">
+                  <input
+                    name="isNewArrival"
+                    type="checkbox"
+                    defaultChecked={editingProduct.isNewArrival === true}
+                    className="accent-[#20837D]"
+                  />
+                  Show in New Arrivals
+                </label>
+              ) : (
+                <p className="self-end pb-3 text-xs font-medium text-[#20837D] md:col-span-2">
+                  New products are automatically saved to Collections and shown in New Arrivals. A gift-box image is used by default.
+                </p>
+              )}
             </div>
           )}
           <div className="mt-5 flex justify-end">
@@ -444,7 +525,7 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                   <th className="px-4 py-3">Product</th>
                   <th className="px-4 py-3">Category</th>
                   <th className="px-4 py-3">Price</th>
-                  <th className="px-4 py-3">Inventory</th>
+                  <th className="px-4 py-3">Availability</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Actions</th>
                 </tr>
@@ -458,8 +539,14 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                     </td>
                     <td className="px-4 py-3 text-[#526777]">{product.category}</td>
                     <td className="px-4 py-3 text-[#526777]">₹{Number(product.price).toLocaleString('en-IN')}</td>
-                    <td className="px-4 py-3 text-[#526777]">
-                      {product.trackInventory ? product.stock : 'Not tracked'}
+                    <td className="px-4 py-3">
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                        product.isInStock === false
+                          ? 'bg-red-50 text-red-700'
+                          : 'bg-emerald-50 text-emerald-700'
+                      }`}>
+                        {product.isInStock === false ? 'Out of stock' : 'In stock'}
+                      </span>
                     </td>
                     <td className="px-4 py-3">
                       <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
@@ -471,7 +558,16 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                     <td className="px-4 py-3">
                       {canManage ? (
                         <div className="flex items-center gap-2">
-                          <button type="button" onClick={() => setEditingProduct(product)} aria-label={`Edit ${product.name}`} className="rounded-lg p-2 text-[#526777] hover:bg-[#F2F7F7] hover:text-[#167A75]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingProduct(product);
+                              setUploadedImage(null);
+                              setError('');
+                            }}
+                            aria-label={`Edit ${product.name}`}
+                            className="rounded-lg p-2 text-[#526777] hover:bg-[#F2F7F7] hover:text-[#167A75]"
+                          >
                             <Edit3 size={16} />
                           </button>
                         {product.isActive === false ? (
@@ -509,19 +605,13 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
               <thead className="bg-[#F8FAFB] text-xs uppercase tracking-wide text-[#718293]">
                 <tr>
                   <th className="px-4 py-3">Product</th>
-                  <th className="px-4 py-3">Current stock</th>
-                  <th className="px-4 py-3">Low-stock alert</th>
-                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Stock status</th>
                   <th className="px-4 py-3">Update</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EDF0F2]">
                 {products.map((product) => {
-                  const draft = inventoryDrafts[product.id] || { stock: '', lowStockThreshold: 10 };
-                  const lowStock = product.trackInventory
-                    && product.stock !== null
-                    && product.stock !== undefined
-                    && product.stock <= (product.lowStockThreshold ?? 10);
+                  const isInStock = availabilityDrafts[product.id] ?? (product.isInStock !== false);
                   return (
                     <tr key={product.id}>
                       <td className="px-4 py-3">
@@ -529,45 +619,23 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                         <p className="mt-1 text-xs text-[#8795A0]">{product.sku || product.id}</p>
                       </td>
                       <td className="px-4 py-3">
-                        <input
-                          aria-label={`${product.name} stock`}
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={draft.stock}
+                        <select
+                          aria-label={`${product.name} stock status`}
+                          value={isInStock ? 'in-stock' : 'out-of-stock'}
                           disabled={!canManage}
-                          onChange={(event) => setInventoryDrafts((current) => ({
+                          onChange={(event) => setAvailabilityDrafts((current) => ({
                             ...current,
-                            [product.id]: { ...draft, stock: event.target.value },
+                            [product.id]: event.target.value === 'in-stock',
                           }))}
-                          className="h-9 w-24 rounded-lg border border-[#DDE5EA] px-2 text-sm disabled:bg-[#F5F7F8]"
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <input
-                          aria-label={`${product.name} low stock threshold`}
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={draft.lowStockThreshold}
-                          disabled={!canManage}
-                          onChange={(event) => setInventoryDrafts((current) => ({
-                            ...current,
-                            [product.id]: { ...draft, lowStockThreshold: event.target.value },
-                          }))}
-                          className="h-9 w-24 rounded-lg border border-[#DDE5EA] px-2 text-sm disabled:bg-[#F5F7F8]"
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          lowStock ? 'bg-amber-50 text-amber-700' : product.trackInventory ? 'bg-emerald-50 text-emerald-700' : 'bg-[#F1F4F6] text-[#718293]'
-                        }`}>
-                          {lowStock ? 'Low stock' : product.trackInventory ? 'In stock' : 'Not tracked'}
-                        </span>
+                          className={fieldClass}
+                        >
+                          <option value="in-stock">In stock</option>
+                          <option value="out-of-stock">Out of stock</option>
+                        </select>
                       </td>
                       <td className="px-4 py-3">
                         {canManage ? (
-                          <button type="button" onClick={() => saveInventory(product)} className="rounded-lg border border-[#DDE5EA] p-2 text-[#526777] hover:bg-[#F2F7F7] hover:text-[#167A75]" aria-label={`Save inventory for ${product.name}`}>
+                          <button type="button" onClick={() => saveAvailability(product)} className="rounded-lg border border-[#DDE5EA] p-2 text-[#526777] hover:bg-[#F2F7F7] hover:text-[#167A75]" aria-label={`Save availability for ${product.name}`}>
                             <Boxes size={16} />
                           </button>
                         ) : '—'}
@@ -576,7 +644,7 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                   );
                 })}
                 {!isLoading && products.length === 0 && (
-                  <tr><td colSpan="5" className="px-4 py-12 text-center text-sm text-[#8795A0]">No products available for inventory.</td></tr>
+                  <tr><td colSpan="3" className="px-4 py-12 text-center text-sm text-[#8795A0]">No products available for inventory.</td></tr>
                 )}
               </tbody>
             </table>

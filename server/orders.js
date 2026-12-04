@@ -98,6 +98,9 @@ function validateItems(input, productsById) {
     if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
       return { error: 'A product in your bag is unavailable or has an invalid quantity.' };
     }
+    if (product.isInStock === false) {
+      return { error: `${product.name} is currently out of stock.` };
+    }
     const personalization = normalizePersonalization(requested.personalization);
     const deliveryPreference = normalizeDeliveryPreference(requested.deliveryPreference);
     if (personalization.error) return { error: personalization.error };

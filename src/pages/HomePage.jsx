@@ -27,6 +27,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AccountAuthModal from '../components/AccountAuthModal';
 import BestSellersCarousel from '../components/BestSellersCarousel';
 import CartDrawer from '../components/CartDrawer';
+import ProductCard from '../components/ProductCard';
 import ContactPage from './ContactPage';
 import CategoriesPage from './CategoriesPage';
 import CheckoutPage from './CheckoutPage';
@@ -47,7 +48,7 @@ import { personalizedProducts } from '../data/personalizedData';
 const navLinks = [
   { label: 'Home', href: '#home' },
   { label: 'Categories', href: '/categories' },
-  { label: 'New Arrivals', href: '/#new-arrivals' },
+  { label: 'New Arrivals', href: '/new-arrivals' },
   { label: 'Relationship', href: '/personalized?category=couple-gifts' },
   { label: 'Farewell Gifts', href: '/categories?category=farewell-gifts#gift-categories' },
   { label: 'Hampers', href: '/categories?category=hampers#gift-categories' },
@@ -1206,6 +1207,21 @@ function HomePage() {
   const [customiseOpen, setCustomiseOpen] = useState(false);
   const [heroOffset, setHeroOffset] = useState({ x: 0, y: 0 });
   useEffect(() => {
+    if (location.pathname === '/' && location.hash === '#new-arrivals') {
+      navigate('/new-arrivals', { replace: true });
+      return undefined;
+    }
+    if (location.pathname !== '/' || !location.hash) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [location.hash, location.pathname, navigate, prefersReducedMotion]);
+
+  useEffect(() => {
     let active = true;
     fetch('/api/store/settings')
       .then(async (response) => {
@@ -1421,7 +1437,13 @@ function HomePage() {
             <span className="text-[#EAF7FF]">Luxury gifting for every celebration</span>
             <button
               type="button"
-              onClick={() => document.getElementById(location.pathname.startsWith('/personalized') ? 'personalized-products' : 'featured-products')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              onClick={() => document.getElementById(
+                location.pathname === '/new-arrivals'
+                  ? 'new-arrivals-products'
+                  : location.pathname.startsWith('/personalized')
+                    ? 'personalized-products'
+                    : 'featured-products',
+              )?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
               className="shrink-0 rounded-full border border-white/40 bg-white/10 px-2.5 py-1.5 text-[8px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-white hover:text-[#183B56] sm:px-3 sm:text-[9px] sm:tracking-[0.22em]"
             >
               Shop Now
@@ -1434,13 +1456,21 @@ function HomePage() {
             <Logo compact />
           </Link>
 
-          <div className="hidden items-center gap-8 lg:flex">
+          <div className="hidden shrink-0 items-center gap-4 xl:flex">
             {navLinks.map((link) => {
-              const isRoute = link.href.startsWith('/');
+              const href = link.label === 'Home' && location.pathname !== '/' ? '/' : link.href;
+              const isRoute = href.startsWith('/');
               const LinkComponent = isRoute ? Link : 'a';
-              const linkProps = isRoute ? { to: link.href } : { href: link.href };
+              const linkProps = isRoute ? { to: href } : { href };
               return (
-                <LinkComponent key={link.label} {...linkProps} className="group relative text-sm font-medium tracking-[0.02em] text-white transition hover:text-[#87CEEB]">
+                <LinkComponent
+                  key={link.label}
+                  {...linkProps}
+                  onClick={() => {
+                    if (link.label === 'Home') window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="group relative whitespace-nowrap text-[13px] font-medium tracking-[0.01em] text-white transition hover:text-[#87CEEB]"
+                >
                   <span>{link.label}</span>
                   <span className="absolute -bottom-1 left-0 h-px w-full origin-left scale-x-0 bg-[#87CEEB] transition-transform duration-300 group-hover:scale-x-100" />
                 </LinkComponent>
@@ -1466,21 +1496,30 @@ function HomePage() {
             </button>
           </div>
 
-          <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="rounded-full border border-white/30 bg-white/10 p-3 text-white lg:hidden" aria-label="Open navigation menu">
+          <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="rounded-full border border-white/30 bg-white/10 p-3 text-white xl:hidden" aria-label="Open navigation menu">
             {menuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </nav>
 
         <AnimatePresence>
           {menuOpen ? (
-            <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="border-t border-white/15 bg-[#183B56] px-4 py-5 lg:hidden">
+            <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="border-t border-white/15 bg-[#183B56] px-4 py-5 xl:hidden">
               <div className="space-y-4">
                 {navLinks.map((link) => {
-                  const isRoute = link.href.startsWith('/');
+                  const href = link.label === 'Home' && location.pathname !== '/' ? '/' : link.href;
+                  const isRoute = href.startsWith('/');
                   const LinkComponent = isRoute ? Link : 'a';
-                  const linkProps = isRoute ? { to: link.href } : { href: link.href };
+                  const linkProps = isRoute ? { to: href } : { href };
                   return (
-                    <LinkComponent key={link.label} {...linkProps} onClick={() => setMenuOpen(false)} className="block text-base font-medium text-white">
+                    <LinkComponent
+                      key={link.label}
+                      {...linkProps}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        if (link.label === 'Home') window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="block text-base font-medium text-white"
+                    >
                       {link.label}
                     </LinkComponent>
                   );
@@ -1492,7 +1531,33 @@ function HomePage() {
       </header>
 
       <main id="home" className="pt-[112px] sm:pt-[124px] lg:pt-[132px]">
-        {location.pathname === '/contact' ? (
+        {location.pathname === '/new-arrivals' ? (
+          <section id="new-arrivals-products" className="min-h-[65vh] bg-white py-10 sm:py-16">
+            <div className="mx-auto max-w-7xl px-4 lg:px-8">
+              <h1 className="mb-7 font-display text-[clamp(2rem,7vw,3rem)] leading-tight text-[#183B56]">
+                New Arrivals
+              </h1>
+              {liveNewArrivals.length > 0 ? (
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {liveNewArrivals.map((product, index) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      isWishlisted={wishlistIds.includes(product.id)}
+                      onToggleWishlist={toggleWishlist}
+                      onAddToBag={handleAddToBag}
+                      animationDelay={index * 0.06}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-2xl border border-dashed border-[#D9E7EF] bg-[#F8FBFF] px-5 py-8 text-center text-sm text-[#667B88]">
+                  New gifts added to Collection products will appear here.
+                </p>
+              )}
+            </div>
+          </section>
+        ) : location.pathname === '/contact' ? (
           <ContactPage />
         ) : location.pathname.startsWith('/personalized') ? (
           <PersonalizedGiftsContent
@@ -1570,28 +1635,6 @@ function HomePage() {
             )}
           </div>
         </section>
-
-        <section id="new-arrivals" className="bg-white py-10 sm:py-16">
-          <div className="mx-auto max-w-7xl px-4 lg:px-8">
-            <div className="mb-7">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#A9874D]">Freshly added to the collection</p>
-              <h2 className="mt-2 font-display text-[clamp(2rem,7vw,3rem)] leading-tight text-[#183B56]">New Arrivals</h2>
-            </div>
-            {liveNewArrivals.length > 0 ? (
-              <ProductCatalogue
-                products={liveNewArrivals}
-                wishlistIds={wishlistIds}
-                onToggleWishlist={toggleWishlist}
-                onPersonalize={handlePersonalizeProduct}
-              />
-            ) : (
-              <p className="rounded-2xl border border-dashed border-[#D9E7EF] bg-[#F8FBFF] px-5 py-8 text-center text-sm text-[#667B88]">
-                New gifts added to Collection products will appear here.
-              </p>
-            )}
-          </div>
-        </section>
-
 
         <section id="occasions" className="overflow-hidden bg-[#F8FBFF] py-10 sm:py-20 lg:py-24">
           <div className="mx-auto max-w-7xl px-4 lg:px-8">

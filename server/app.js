@@ -21,6 +21,7 @@ import {
 import { connectToDatabase } from './db.js';
 import { ensureCatalogMigrated } from './catalogMigration.js';
 import { parseDateRange } from './dateRange.js';
+import { parseProductImageDataUrl } from './productImage.js';
 import {
   catalogSources,
   filterNewArrivals,
@@ -52,6 +53,7 @@ app.get('/health', (_request, response) => {
 });
 
 app.use('/api/admin', async (_request, response, next) => {
+  response.set('Cache-Control', 'no-store');
   try {
     await connectToDatabase();
     const adminConfigured = await ensureInitialAdmin();
@@ -182,6 +184,14 @@ app.get('/api/products', ensureCatalogDatabase, async (request, response) => {
   });
 
   return response.json({ items: products, total: products.length, catalog });
+});
+
+app.get('/api/products/:id/image', ensureCatalogDatabase, async (request, response) => {
+  const product = await Product.findOne({ id: request.params.id }).select('image').lean();
+  const uploadedImage = parseProductImageDataUrl(product?.image);
+  if (!uploadedImage) return response.status(404).json({ error: 'Product image not found.' });
+  response.set('Cache-Control', 'public, max-age=31536000, immutable');
+  return response.type(uploadedImage.contentType).send(uploadedImage.bytes);
 });
 
 app.get('/api/products/:id', ensureCatalogDatabase, async (request, response) => {
@@ -317,7 +327,7 @@ app.post('/api/admin/logout', async (request, response) => {
 });
 
 app.get('/api/admin/overview', requireAdmin, async (request, response) => {
-  const range = parseDateRange(request.query.from, request.query.to);
+  const range = parseDateRange(request.query.from, request.query.to, undefined, request.query.timeZone);
   if (!range) return response.status(400).json({ error: 'Choose a valid date range of up to 366 days.' });
   const [totalEnquiries, enquiriesInRange, storedProducts, totalOrders, totalCustomers, revenueResult] = await Promise.all([
     ContactEnquiry.countDocuments(),
@@ -328,22 +338,25 @@ app.get('/api/admin/overview', requireAdmin, async (request, response) => {
     Order.countDocuments({ status: { $ne: 'cancelled' } }),
     Customer.countDocuments({ orderCount: { $gt: 0 } }),
     Order.aggregate([
-      { $match: { paymentStatus: 'paid', createdAt: { $gte: range.start, $lte: range.end } } },
+      {
+        $match: {
+          paymentStatus: 'paid',
+          status: { $ne: 'cancelled' },
+          createdAt: { $gte: range.start, $lte: range.end },
+        },
+      },
       { $group: { _id: null, total: { $sum: '$total' } } },
     ]),
   ]);
   const products = mergeProductCatalog(storedProducts);
-  const lowStockProducts = products.filter(
-    (product) => product.trackInventory
-      && product.stock !== null
-      && product.stock !== undefined
-      && product.stock <= (product.lowStockThreshold ?? 10),
+  const outOfStockProducts = products.filter(
+    (product) => product.isInStock === false,
   ).length;
   return response.json({
     totalEnquiries,
     enquiriesInRange,
     totalProducts: products.length,
-    lowStockProducts,
+    outOfStockProducts,
     totalOrders,
     totalCustomers,
     revenueInRange: revenueResult[0]?.total || 0,

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Edit3, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { readJsonResponse } from '../data/readJsonResponse.js';
 
 const fieldClass = 'mt-1 h-10 w-full rounded-lg border border-[#DDE5EA] bg-white px-3 text-sm text-[#29465C] outline-none focus:border-[#65A7A0] focus:ring-4 focus:ring-[#65A7A0]/10';
 const buttonClass = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#173C55] px-4 text-sm font-semibold text-white transition hover:bg-[#214D69] disabled:cursor-wait disabled:opacity-60';
@@ -14,17 +15,18 @@ const orderNextStatuses = {
 
 async function requestApi(url, options = {}, onUnauthorized) {
   const response = await fetch(url, {
+    cache: 'no-store',
     ...options,
     headers: {
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
       ...options.headers,
     },
   });
-  const result = await response.json();
   if (response.status === 401) {
     await onUnauthorized();
     throw new Error('Your admin session has expired. Please sign in again.');
   }
+  const result = await readJsonResponse(response);
   if (!response.ok) throw new Error(result.error || 'The request could not be completed.');
   return result;
 }

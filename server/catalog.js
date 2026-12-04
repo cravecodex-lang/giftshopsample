@@ -3,6 +3,8 @@ import { ourCollectionProducts } from '../src/data/ourCollectionProducts.js';
 import { personalizedProducts } from '../src/data/personalizedData.js';
 import { giftCategories } from '../src/data/giftCategories.js';
 
+const defaultProductImage = '/gift-box-3d.png';
+
 export const catalogSources = {
   featured: featuredProducts,
   collections: ourCollectionProducts,
@@ -20,6 +22,20 @@ export function prepareNewCollectionProduct(product) {
   return { ...product, catalog: 'collections', isNewArrival: true };
 }
 
+function withProductDefaults(product) {
+  const uploadedImage = /^data:image\/(?:jpeg|png|webp);base64,/.test(product.image || '');
+  const imageVersion = Date.parse(product.updatedAt);
+  return {
+    ...product,
+    image: uploadedImage
+      ? `/api/products/${encodeURIComponent(product.id)}/image${Number.isFinite(imageVersion) ? `?v=${imageVersion}` : ''}`
+      : product.image?.trim() || defaultProductImage,
+    isInStock: typeof product.isInStock === 'boolean'
+      ? product.isInStock
+      : !product.trackInventory || Number(product.stock) > 0,
+  };
+}
+
 export function filterNewArrivals(products) {
   return products.filter((product) => product.isNewArrival === true);
 }
@@ -28,12 +44,15 @@ export function mergeProductCatalog(storedProducts, { includeInactive = false } 
   const overrides = new Map(storedProducts.map((product) => [product.id, product]));
   const merged = staticProducts
     .map((product) => ({ ...product, ...overrides.get(product.id), id: product.id }))
-    .filter((product) => includeInactive || product.isActive !== false);
+    .filter((product) => includeInactive || product.isActive !== false)
+    .map(withProductDefaults);
   const staticIds = new Set(staticProductsById.keys());
 
   return [
     ...merged,
-    ...storedProducts.filter((product) => !staticIds.has(product.id) && (includeInactive || product.isActive !== false)),
+    ...storedProducts
+      .filter((product) => !staticIds.has(product.id) && (includeInactive || product.isActive !== false))
+      .map(withProductDefaults),
   ];
 }
 

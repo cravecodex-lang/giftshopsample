@@ -18,6 +18,7 @@ function StorefrontRoutes() {
   const showIntro = pathname !== '/contact' && pathname !== '/checkout';
   const showStorefront = pathname === '/'
     || pathname === '/categories'
+    || pathname === '/new-arrivals'
     || pathname === '/contact'
     || pathname === '/checkout'
     || isPersonalizedRoute;
