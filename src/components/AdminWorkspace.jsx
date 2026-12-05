@@ -271,7 +271,7 @@ function AdminWorkspace({ admin, onLogout, preview = false }) {
 
   return (
     <div className="flex min-h-screen bg-[#F4F7FA] text-[#173C55]">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E5EBEF] bg-white px-4 py-6 md:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 self-start flex-col border-r border-[#E5EBEF] bg-white px-4 py-6 md:flex">
         <a href="#overview" className="flex items-center gap-3 px-2">
           <img
             src="/Lina's Mr & Mrs Gifts Logo.png"

@@ -57,6 +57,14 @@ function validImageUrl(value) {
   }
 }
 
+function validCategoryImage(value) {
+  if (typeof value !== 'string') return false;
+  return value === ''
+    || (value.startsWith('data:')
+      ? Boolean(parseProductImageDataUrl(value))
+      : validImageUrl(value));
+}
+
 function publicProduct(product) {
   return mergeProductCatalog([product.toObject()]).find((item) => item.id === product.id);
 }
@@ -210,15 +218,16 @@ router.delete('/products/:id', requireAdminRole('super_admin', 'manager'), async
   const currentRecord = await Product.findOne({ id }).lean();
   const current = currentRecord || staticProductsById.get(id);
   if (!current) return response.status(404).json({ error: 'Product not found.' });
-
-  const normalized = normalizeProduct({ isActive: false }, current);
-  if (normalized.error) return response.status(400).json({ error: normalized.error });
-  await Product.findOneAndUpdate(
-    { id },
-    { ...normalized.value, id },
-    { upsert: true, runValidators: true, setDefaultsOnInsert: true },
-  );
-  return response.json({ message: 'Product is now hidden from the storefront.' });
+  if (currentRecord) {
+    await Product.deleteOne({ id });
+  } else {
+    await Product.findOneAndUpdate(
+      { id },
+      { ...normalizeProduct({ isActive: false }, current).value, id },
+      { upsert: true, runValidators: true, setDefaultsOnInsert: true },
+    );
+  }
+  return response.json({ message: 'Product removed from the catalog.' });
 });
 
 router.patch('/products/:id/inventory', requireAdminRole('super_admin', 'manager'), async (request, response) => {
@@ -259,7 +268,7 @@ router.post('/categories', requireAdminRole('super_admin', 'manager'), async (re
     || title.trim().length > 100
     || typeof subtitle !== 'string'
     || subtitle.length > 240
-    || !validImageUrl(image)
+    || !validCategoryImage(image)
   ) {
     return response.status(400).json({ error: 'Enter a category title, subtitle, and valid image path.' });
   }
@@ -286,7 +295,7 @@ router.patch('/categories/:id', requireAdminRole('super_admin', 'manager'), asyn
     || title.trim().length > 100
     || typeof subtitle !== 'string'
     || subtitle.length > 240
-    || !validImageUrl(image)
+    || !validCategoryImage(image)
     || (body.isActive !== undefined && typeof body.isActive !== 'boolean')
   ) {
     return response.status(400).json({ error: 'Enter valid category details.' });
@@ -306,19 +315,16 @@ router.delete('/categories/:id', requireAdminRole('super_admin', 'manager'), asy
   const currentRecord = await ProductCategory.findOne({ id: request.params.id }).lean();
   const current = currentRecord || getCategoryBase(request.params.id);
   if (!current) return response.status(404).json({ error: 'Category not found.' });
-  await ProductCategory.findOneAndUpdate(
-    { id: request.params.id },
-    {
-      id: request.params.id,
-      title: current.title,
-      subtitle: current.subtitle || '',
-      image: current.image || '',
-      sortOrder: current.sortOrder || 0,
-      isActive: false,
-    },
-    { upsert: true, runValidators: true, setDefaultsOnInsert: true },
-  );
-  return response.json({ message: 'Category is now hidden from the storefront.' });
+  if (currentRecord) {
+    await ProductCategory.deleteOne({ id: request.params.id });
+  } else {
+    await ProductCategory.findOneAndUpdate(
+      { id: request.params.id },
+      { id: request.params.id, isActive: false },
+      { upsert: true, runValidators: true, setDefaultsOnInsert: true },
+    );
+  }
+  return response.json({ message: 'Category removed from the catalog.' });
 });
 
 export default router;

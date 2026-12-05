@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Boxes, Check, Edit3, ImagePlus, Package, Plus, RefreshCw, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { Boxes, Check, Edit3, ImagePlus, Package, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { readJsonResponse } from '../data/readJsonResponse.js';
 
 const fieldClass = 'mt-1 h-10 w-full rounded-lg border border-[#DDE5EA] bg-white px-3 text-sm text-[#29465C] outline-none focus:border-[#65A7A0] focus:ring-4 focus:ring-[#65A7A0]/10';
@@ -41,18 +41,19 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
-  const [includeHidden, setIncludeHidden] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [editingCategory, setEditingCategory] = useState(null);
   const [availabilityDrafts, setAvailabilityDrafts] = useState({});
   const [uploadedImage, setUploadedImage] = useState(null);
+  const [uploadedCategoryImage, setUploadedCategoryImage] = useState(null);
   const productImageInputRef = useRef(null);
+  const categoryImageInputRef = useRef(null);
   const canManage = admin.role !== 'staff';
 
   const loadData = useCallback(async (active = () => true) => {
     const [productResult, categoryResult] = await Promise.all([
-      requestApi(`/api/admin/store/products?includeHidden=${includeHidden}`, {}, onLogout),
-      requestApi(`/api/admin/store/categories?includeHidden=${includeHidden}`, {}, onLogout),
+      requestApi('/api/admin/store/products', {}, onLogout),
+      requestApi('/api/admin/store/categories', {}, onLogout),
     ]);
     if (!active()) return;
     setProducts(productResult.items);
@@ -60,9 +61,9 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
     setAvailabilityDrafts(Object.fromEntries(
       productResult.items.map((product) => [product.id, product.isInStock !== false]),
     ));
-  }, [includeHidden, onLogout]);
+  }, [onLogout]);
 
-  const dataKey = `${section}:${includeHidden}`;
+  const dataKey = section;
   const isLoading = !preview && loadedKey !== dataKey;
 
   useEffect(() => {
@@ -131,6 +132,33 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
     }
   };
 
+  const handleCategoryImageChange = async (event) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!allowedProductImageTypes.includes(file.type)) {
+      setError('Choose a JPG, PNG, or WebP category image.');
+      input.value = '';
+      setUploadedCategoryImage(null);
+      return;
+    }
+    if (file.size > maxProductImageBytes) {
+      setError('Choose a category image that is 1 MB or smaller.');
+      input.value = '';
+      setUploadedCategoryImage(null);
+      return;
+    }
+    try {
+      setError('');
+      setUploadedCategoryImage({ name: file.name, data: await readImage(file) });
+    } catch (imageError) {
+      console.error('Category image could not be read.', imageError);
+      setError(imageError.message || 'Could not read the selected category image.');
+      input.value = '';
+      setUploadedCategoryImage(null);
+    }
+  };
+
   const submitProduct = async (event) => {
     event.preventDefault();
     setIsSaving(true);
@@ -145,6 +173,7 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
         ? String(formData.get('catalog') || editingProduct.catalog || 'collections')
         : 'collections',
       isNewArrival: editingProduct?.id ? formData.get('isNewArrival') === 'on' : true,
+      isBestSeller: formData.get('isBestSeller') === 'on',
       price: Number(formData.get('price')),
       description: String(formData.get('description') || '').trim(),
       sku: String(formData.get('sku') || '').trim(),
@@ -182,33 +211,17 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
     }
   };
 
-  const hideProduct = async (product) => {
-    if (!window.confirm(`Hide "${product.name}" from the storefront?`)) return;
+  const removeProduct = async (product) => {
+    if (!window.confirm(`Remove "${product.name}" from the catalog?`)) return;
     setError('');
     setNotice('');
     try {
       await requestApi(`/api/admin/store/products/${encodeURIComponent(product.id)}`, { method: 'DELETE' }, onLogout);
       await loadData();
-      setNotice('Product hidden from the storefront.');
+      setNotice('Product removed from the catalog.');
     } catch (requestError) {
-      console.error('Product could not be hidden.', requestError);
-      setError(requestError.message || 'Could not hide product.');
-    }
-  };
-
-  const restoreProduct = async (product) => {
-    setError('');
-    setNotice('');
-    try {
-      await requestApi(`/api/admin/store/products/${encodeURIComponent(product.id)}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ isActive: true }),
-      }, onLogout);
-      await loadData();
-      setNotice('Product restored to the storefront.');
-    } catch (requestError) {
-      console.error('Product could not be restored.', requestError);
-      setError(requestError.message || 'Could not restore product.');
+      console.error('Product could not be removed.', requestError);
+      setError(requestError.message || 'Could not remove product.');
     }
   };
 
@@ -238,19 +251,21 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
     const body = {
       title: String(formData.get('title') || '').trim(),
       subtitle: String(formData.get('subtitle') || '').trim(),
-      image: String(formData.get('image') || '').trim(),
+      image: uploadedCategoryImage?.data || editingCategory?.image || '',
     };
     try {
-      const path = editingCategory
+      const isEditingCategory = Boolean(editingCategory?.id);
+      const path = isEditingCategory
         ? `/api/admin/store/categories/${encodeURIComponent(editingCategory.id)}`
         : '/api/admin/store/categories';
       await requestApi(path, {
-        method: editingCategory ? 'PATCH' : 'POST',
+        method: isEditingCategory ? 'PATCH' : 'POST',
         body: JSON.stringify(body),
       }, onLogout);
       await loadData();
       setEditingCategory(null);
-      setNotice(editingCategory ? 'Category changes saved.' : 'Category added.');
+      setUploadedCategoryImage(null);
+      setNotice(isEditingCategory ? 'Category changes saved.' : 'Category added.');
     } catch (requestError) {
       console.error('Category could not be saved.', requestError);
       setError(requestError.message || 'Could not save category.');
@@ -259,33 +274,17 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
     }
   };
 
-  const hideCategory = async (category) => {
-    if (!window.confirm(`Hide "${category.title}" from the storefront?`)) return;
+  const removeCategory = async (category) => {
+    if (!window.confirm(`Remove "${category.title}" from the catalog?`)) return;
     setError('');
     setNotice('');
     try {
       await requestApi(`/api/admin/store/categories/${encodeURIComponent(category.id)}`, { method: 'DELETE' }, onLogout);
       await loadData();
-      setNotice('Category hidden from the storefront.');
+      setNotice('Category removed from the catalog.');
     } catch (requestError) {
-      console.error('Category could not be hidden.', requestError);
-      setError(requestError.message || 'Could not hide category.');
-    }
-  };
-
-  const restoreCategory = async (category) => {
-    setError('');
-    setNotice('');
-    try {
-      await requestApi(`/api/admin/store/categories/${encodeURIComponent(category.id)}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ isActive: true }),
-      }, onLogout);
-      await loadData();
-      setNotice('Category restored to the storefront.');
-    } catch (requestError) {
-      console.error('Category could not be restored.', requestError);
-      setError(requestError.message || 'Could not restore category.');
+      console.error('Category could not be removed.', requestError);
+      setError(requestError.message || 'Could not remove category.');
     }
   };
 
@@ -314,17 +313,6 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
         </div>
         <div className="flex items-center gap-2">
           {isLoading && <RefreshCw size={16} className="animate-spin text-[#20837D]" aria-label="Loading" />}
-          {section !== 'inventory' && (
-            <label className="flex items-center gap-2 text-xs font-medium text-[#526777]">
-              <input
-                type="checkbox"
-                checked={includeHidden}
-                onChange={(event) => setIncludeHidden(event.target.checked)}
-                className="accent-[#20837D]"
-              />
-              Show hidden
-            </label>
-          )}
           {(section === 'products' || section === 'new-arrivals') && canManage && (
             <button
               type="button"
@@ -340,7 +328,11 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
             </button>
           )}
           {section === 'categories' && canManage && (
-            <button type="button" onClick={() => setEditingCategory({})} className={primaryButtonClass}>
+            <button type="button" onClick={() => {
+              setEditingCategory({});
+              setUploadedCategoryImage(null);
+              setError('');
+            }} className={primaryButtonClass}>
               <Plus size={16} />
               Add category
             </button>
@@ -373,6 +365,7 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                 setEditingProduct(null);
                 setEditingCategory(null);
                 setUploadedImage(null);
+                setUploadedCategoryImage(null);
               }}
               className="text-sm text-[#718293] hover:text-[#173C55]"
             >
@@ -389,10 +382,35 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                 Subtitle
                 <input name="subtitle" defaultValue={editingCategory?.subtitle || ''} maxLength="240" className={fieldClass} />
               </label>
-              <label className="text-xs font-semibold text-[#526777]">
-                Image URL or site path
-                <input name="image" defaultValue={editingCategory?.image || ''} maxLength="2048" className={fieldClass} />
-              </label>
+              <div className="flex items-center gap-4 rounded-xl border border-dashed border-[#CAD9DF] bg-[#FAFCFC] p-3 md:col-span-1">
+                <img
+                  src={uploadedCategoryImage?.data || editingCategory?.image || '/gift-box-3d.png'}
+                  alt={editingCategory?.title || 'Category image preview'}
+                  className="h-16 w-16 rounded-lg border border-[#E2E9ED] bg-white object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-[#29465C]">Category image</p>
+                  <p className="mt-1 text-xs text-[#718293]">JPG, PNG, or WebP up to 1 MB.</p>
+                  {uploadedCategoryImage && <p className="mt-1 truncate text-xs text-[#20837D]">{uploadedCategoryImage.name}</p>}
+                  <input
+                    ref={categoryImageInputRef}
+                    name="categoryImage"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleCategoryImageChange}
+                    aria-label="Upload category image"
+                    className="sr-only"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => categoryImageInputRef.current?.click()}
+                    className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-[#DDE5EA] bg-white px-3 text-xs font-semibold text-[#526777] hover:bg-[#F2F7F7]"
+                  >
+                    <ImagePlus size={15} />
+                    {uploadedCategoryImage || editingCategory?.image ? 'Change image' : 'Upload image'}
+                  </button>
+                </div>
+              </div>
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-3">
@@ -482,21 +500,35 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                   </button>
                 </div>
               </div>
-              {editingProduct?.id ? (
-                <label className="flex items-center gap-2 self-end pb-3 text-xs font-medium text-[#526777]">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3 self-end pb-3 md:col-span-3">
+                {editingProduct?.id ? (
+                  <label className="flex items-center gap-2 text-xs font-medium text-[#526777]">
+                    <input
+                      name="isNewArrival"
+                      type="checkbox"
+                      defaultChecked={editingProduct.isNewArrival === true}
+                      className="accent-[#20837D]"
+                    />
+                    Show in New Arrivals
+                  </label>
+                ) : (
+                  <p className="text-xs font-medium text-[#20837D]">
+                    New products are automatically shown in New Arrivals.
+                  </p>
+                )}
+                <label className="flex items-center gap-2 text-xs font-medium text-[#526777]">
                   <input
-                    name="isNewArrival"
+                    name="isBestSeller"
                     type="checkbox"
-                    defaultChecked={editingProduct.isNewArrival === true}
+                    defaultChecked={editingProduct?.isBestSeller === true}
                     className="accent-[#20837D]"
                   />
-                  Show in New Arrivals
+                  Show in Best Sellers
                 </label>
-              ) : (
-                <p className="self-end pb-3 text-xs font-medium text-[#20837D] md:col-span-2">
-                  New products are automatically saved to Collections and shown in New Arrivals. A gift-box image is used by default.
-                </p>
-              )}
+                {!editingProduct?.id && (
+                  <p className="text-xs text-[#8795A0]">A gift-box image is used by default.</p>
+                )}
+              </div>
             </div>
           )}
           <div className="mt-5 flex justify-end">
@@ -526,7 +558,6 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                   <th className="px-4 py-3">Category</th>
                   <th className="px-4 py-3">Price</th>
                   <th className="px-4 py-3">Availability</th>
-                  <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Actions</th>
                 </tr>
               </thead>
@@ -549,13 +580,6 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                        product.isActive === false ? 'bg-[#F1F4F6] text-[#718293]' : 'bg-emerald-50 text-emerald-700'
-                      }`}>
-                        {product.isActive === false ? 'Hidden' : 'Active'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
                       {canManage ? (
                         <div className="flex items-center gap-2">
                           <button
@@ -570,22 +594,16 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                           >
                             <Edit3 size={16} />
                           </button>
-                        {product.isActive === false ? (
-                          <button type="button" onClick={() => restoreProduct(product)} aria-label={`Restore ${product.name}`} className="rounded-lg p-2 text-[#526777] hover:bg-emerald-50 hover:text-emerald-700">
-                            <RotateCcw size={16} />
-                          </button>
-                        ) : (
-                          <button type="button" onClick={() => hideProduct(product)} aria-label={`Hide ${product.name}`} className="rounded-lg p-2 text-[#526777] hover:bg-red-50 hover:text-red-700">
+                          <button type="button" onClick={() => removeProduct(product)} aria-label={`Remove ${product.name}`} className="rounded-lg p-2 text-[#526777] hover:bg-red-50 hover:text-red-700">
                             <Trash2 size={16} />
                           </button>
-                        )}
                         </div>
                       ) : '—'}
                     </td>
                   </tr>
                 ))}
                 {!isLoading && visibleProducts.length === 0 && (
-                  <tr><td colSpan="6" className="px-4 py-12 text-center text-sm text-[#8795A0]">
+                  <tr><td colSpan="5" className="px-4 py-12 text-center text-sm text-[#8795A0]">
                     {section === 'new-arrivals'
                       ? 'No New Arrivals yet. Add a product from Collection products to feature it here.'
                       : 'No products match this search.'}
@@ -667,18 +685,16 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                 <span className="text-xs text-[#8795A0]">{category.id}</span>
                 {canManage ? (
                   <div className="flex gap-1">
-                    <button type="button" onClick={() => setEditingCategory(category)} aria-label={`Edit ${category.title}`} className="rounded-lg p-2 text-[#526777] hover:bg-[#F2F7F7] hover:text-[#167A75]">
+                    <button type="button" onClick={() => {
+                      setEditingCategory(category);
+                      setUploadedCategoryImage(null);
+                      setError('');
+                    }} aria-label={`Edit ${category.title}`} className="rounded-lg p-2 text-[#526777] hover:bg-[#F2F7F7] hover:text-[#167A75]">
                       <Edit3 size={16} />
                     </button>
-                    {category.isActive === false ? (
-                      <button type="button" onClick={() => restoreCategory(category)} aria-label={`Restore ${category.title}`} className="rounded-lg p-2 text-[#526777] hover:bg-emerald-50 hover:text-emerald-700">
-                        <RotateCcw size={16} />
-                      </button>
-                    ) : (
-                      <button type="button" onClick={() => hideCategory(category)} aria-label={`Hide ${category.title}`} className="rounded-lg p-2 text-[#526777] hover:bg-red-50 hover:text-red-700">
-                        <Trash2 size={16} />
-                      </button>
-                    )}
+                    <button type="button" onClick={() => removeCategory(category)} aria-label={`Remove ${category.title}`} className="rounded-lg p-2 text-[#526777] hover:bg-red-50 hover:text-red-700">
+                      <Trash2 size={16} />
+                    </button>
                   </div>
                 ) : <Package size={16} className="text-[#AAB6BF]" />}
               </div>

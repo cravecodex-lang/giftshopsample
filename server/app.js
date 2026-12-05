@@ -109,6 +109,14 @@ app.get('/api/categories', ensureCatalogDatabase, async (_request, response) => 
   return response.json({ items, total: items.length });
 });
 
+app.get('/api/categories/:id/image', ensureCatalogDatabase, async (request, response) => {
+  const category = await ProductCategory.findOne({ id: request.params.id }).select('image').lean();
+  const uploadedImage = parseProductImageDataUrl(category?.image);
+  if (!uploadedImage) return response.status(404).json({ error: 'Category image not found.' });
+  response.set('Cache-Control', 'public, max-age=31536000, immutable');
+  return response.type(uploadedImage.contentType).send(uploadedImage.bytes);
+});
+
 app.get('/api/products', ensureCatalogDatabase, async (request, response) => {
   const { catalog = 'all', search = '', category, sort = 'featured', newArrivals = 'false' } = request.query;
   const allowedCatalogs = ['all', ...Object.keys(catalogSources)];

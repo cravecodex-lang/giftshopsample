@@ -63,8 +63,21 @@ export function mergeCategoryCatalog(storedCategories, { includeInactive = false
     .filter((category) => includeInactive || category.isActive !== false);
   const staticIds = new Set(staticCategoriesById.keys());
 
+  const withCategoryImageUrl = (category) => {
+    const uploadedImage = /^data:image\/(?:jpeg|png|webp);base64,/.test(category.image || '');
+    const imageVersion = Date.parse(category.updatedAt);
+    return {
+      ...category,
+      image: uploadedImage
+        ? `/api/categories/${encodeURIComponent(category.id)}/image${Number.isFinite(imageVersion) ? `?v=${imageVersion}` : ''}`
+        : category.image || '',
+    };
+  };
+
   return [
-    ...merged,
-    ...storedCategories.filter((category) => !staticIds.has(category.id) && (includeInactive || category.isActive !== false)),
+    ...merged.map(withCategoryImageUrl),
+    ...storedCategories
+      .filter((category) => !staticIds.has(category.id) && (includeInactive || category.isActive !== false))
+      .map(withCategoryImageUrl),
   ];
 }
