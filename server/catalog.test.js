@@ -21,6 +21,13 @@ test('stored product edits override static catalog values without removing other
   assert.equal(products.some((product) => product.id === 'photo-frame'), true);
 });
 
+test('best-selling products are available in the order catalog', () => {
+  const products = mergeProductCatalog([]);
+
+  assert.equal(products.some((product) => product.id === 'best-seller-horse-figurine-gift-box'), true);
+  assert.equal(products.some((product) => product.id === 'best-seller-personalized-couple-photo-magazine'), true);
+});
+
 test('hidden products are excluded and newly created products are included', () => {
   const storedProducts = [
     { id: 'luxury-hamper', isActive: false },

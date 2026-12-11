@@ -4,7 +4,7 @@ const Logo = ({ compact = false }) => {
       <img
         src="/Lina's Mr & Mrs Gifts Logo.png"
         alt="Lina's Mr & Mrs Gifts"
-        className="h-11 w-auto rounded-xl object-contain shadow-[0_14px_28px_rgba(135,206,235,0.22)]"
+        className="h-11 w-auto object-contain"
       />
       <div className={`leading-none ${compact ? 'hidden sm:block' : ''}`}>
         <p className="whitespace-nowrap text-sm font-semibold uppercase tracking-[0.18em] text-white">

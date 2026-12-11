@@ -9,6 +9,20 @@ import Product from './models/Product.js';
 import StoreSettings from './models/StoreSettings.js';
 
 const router = express.Router();
+const giftWrapFee = 30;
+const multiplePhotoLimitsByProductId = new Map([
+  ['best-seller-personalized-couple-photo-magazine', {
+    minimum: 1,
+    maximum: 3,
+    error: 'The photo magazine accepts up to 3 photos, each under 1 MB.',
+  }],
+  ['best-seller-personalized-couple-eyes-photo-frame', {
+    minimum: 2,
+    maximum: 2,
+    error: 'The Couple Eyes Photo Frame requires exactly 2 photos, each under 1 MB.',
+  }],
+]);
+const maximumPersonalizationPhotoBytes = 1024 * 1024;
 
 function roundMoney(value) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -19,8 +33,25 @@ function normalizeText(value, maxLength) {
   return value.trim();
 }
 
-function normalizePersonalization(input) {
-  if (input === undefined || input === null) return null;
+function isValidPersonalizationPhoto(photo) {
+  if (
+    typeof photo !== 'string'
+    || photo.length > 1500000
+    || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo)
+  ) {
+    return false;
+  }
+
+  return Buffer.from(photo.slice(photo.indexOf(',') + 1), 'base64').length <= maximumPersonalizationPhotoBytes;
+}
+
+function normalizePersonalization(input, productId) {
+  const photoLimits = multiplePhotoLimitsByProductId.get(productId);
+  if (input === undefined || input === null) {
+    return photoLimits && photoLimits.minimum > 1
+      ? { error: photoLimits.error }
+      : { value: null };
+  }
   if (typeof input !== 'object' || Array.isArray(input)) return { error: 'Product personalization is invalid.' };
   const result = {};
   for (const [field, maxLength] of [['name', 100], ['message', 300], ['fontStyle', 60], ['designStyle', 60]]) {
@@ -31,15 +62,33 @@ function normalizePersonalization(input) {
       result[field] = input[field].trim();
     }
   }
+  if (input.giftWrap !== undefined) {
+    if (typeof input.giftWrap !== 'boolean') return { error: 'Product personalization is invalid.' };
+    result.giftWrap = input.giftWrap;
+  }
+
+  if (photoLimits && input.photo !== undefined && input.photo !== null && input.photo !== '') {
+    return { error: 'Use the multiple-photo upload for this product.' };
+  }
+
   if (input.photo !== undefined && input.photo !== null && input.photo !== '') {
-    if (
-      typeof input.photo !== 'string'
-      || input.photo.length > 1500000
-      || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(input.photo)
-    ) {
+    if (!isValidPersonalizationPhoto(input.photo)) {
       return { error: 'Personalization photo must be a supported image under 1 MB.' };
     }
     result.photo = input.photo;
+  }
+
+  if (input.photos !== undefined || (photoLimits && photoLimits.minimum > 1)) {
+    if (
+      !photoLimits
+      || !Array.isArray(input.photos)
+      || input.photos.length < photoLimits.minimum
+      || input.photos.length > photoLimits.maximum
+      || !input.photos.every(isValidPersonalizationPhoto)
+    ) {
+      return { error: photoLimits?.error || 'Multiple photos are not supported for this product.' };
+    }
+    result.photos = input.photos;
   }
   return { value: result };
 }
@@ -101,7 +150,7 @@ function validateItems(input, productsById) {
     if (product.isInStock === false) {
       return { error: `${product.name} is currently out of stock.` };
     }
-    const personalization = normalizePersonalization(requested.personalization);
+    const personalization = normalizePersonalization(requested.personalization, productId);
     const deliveryPreference = normalizeDeliveryPreference(requested.deliveryPreference);
     if (personalization.error) return { error: personalization.error };
     if (deliveryPreference.error) return { error: deliveryPreference.error };
@@ -110,7 +159,7 @@ function validateItems(input, productsById) {
       name: product.name,
       sku: product.sku || '',
       image: product.image || '',
-      unitPrice: Number(product.price),
+      unitPrice: Number(product.price) + (personalization.value?.giftWrap ? giftWrapFee : 0),
       quantity,
       inventoryTracked: Boolean(product.trackInventory),
       personalization: personalization.value,

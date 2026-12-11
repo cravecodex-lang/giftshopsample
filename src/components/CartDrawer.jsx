@@ -54,11 +54,19 @@ const CartDrawer = ({ isOpen, items, onClose, onUpdateQuantity, onRemoveItem, on
                         <div className="mt-2 space-y-1 text-[11px] leading-4 text-[#5d7383]">
                           {item.personalization.name && <p>Personalized for: {item.personalization.name}</p>}
                           {item.personalization.message && <p>Message: {item.personalization.message}</p>}
+                          {item.personalization.giftWrap && <p>Gift wrap: Yes (+ ₹30.00)</p>}
                           {(item.personalization.fontStyle || item.personalization.designStyle) && (
                             <p>{[item.personalization.fontStyle, item.personalization.designStyle].filter(Boolean).join(' · ')}</p>
                           )}
                           {item.personalization.photo && (
                             <img src={item.personalization.photo} alt="Uploaded personalization" className="mt-2 h-12 w-12 rounded-lg border border-[#D9E7EF] object-cover" />
+                          )}
+                          {item.personalization.photos?.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {item.personalization.photos.map((photo, index) => (
+                                <img key={index} src={photo} alt={`Uploaded magazine photo ${index + 1}`} className="h-12 w-12 rounded-lg border border-[#D9E7EF] object-cover" />
+                              ))}
+                            </div>
                           )}
                         </div>
                       )}

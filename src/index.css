@@ -59,6 +59,58 @@ textarea:focus-visible {
   font-family: 'Playfair Display', serif;
 }
 
+.gift-promo-card::before {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    112deg,
+    transparent 18%,
+    rgb(255 255 255 / 8%) 38%,
+    rgb(255 255 255 / 58%) 48%,
+    rgb(255 255 255 / 10%) 58%,
+    transparent 78%
+  );
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-120%);
+}
+
+.gift-promo-card:hover::before,
+.gift-promo-card:focus-within::before {
+  animation: gift-promo-shine 900ms ease-out forwards;
+}
+
+@keyframes gift-promo-shine {
+  to {
+    opacity: 1;
+    transform: translateX(120%);
+  }
+}
+
+.buy-now-shake {
+  animation: buy-now-shake 1.8s ease-in-out infinite;
+}
+
+@keyframes buy-now-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20%,
+  60% {
+    transform: translateX(-2px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(2px);
+  }
+}
+
 .category-marquee {
   overflow: hidden;
 }
@@ -77,8 +129,9 @@ textarea:focus-visible {
   display: flex;
   flex: 0 0 auto;
   align-items: flex-start;
-  gap: 0;
-  padding: 0 0.1rem;
+  justify-content: space-evenly;
+  gap: clamp(0.75rem, 1.8vw, 1.75rem);
+  padding: 0.5rem 1rem 0.25rem;
 }
 
 .category-marquee__group[aria-hidden='true'] {

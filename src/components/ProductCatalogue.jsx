@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Gift, Heart, ShoppingBag, Sparkles, Star } from 'lucide-react';
+import { BookOpen, Gift, ShoppingBag, Sparkles } from 'lucide-react';
 import './ProductCatalogue.css';
 
 const formatPrice = (price) => `₹${price.toLocaleString('en-IN')}`;
 
-function ProductPage({ product, pageNumber, isWishlisted, onToggleWishlist, onPersonalize }) {
+function ProductPage({ product, pageNumber, onAddToBag, onPersonalize }) {
   if (!product) {
     return (
       <div className="catalogue-page catalogue-page--blank" aria-hidden="true" />
@@ -27,11 +27,6 @@ function ProductPage({ product, pageNumber, isWishlisted, onToggleWishlist, onPe
       </div>
 
       <div className="catalogue-page__details">
-        <div className="catalogue-page__rating" aria-label="Product rating">
-          {[0, 1, 2, 3, 4].map((star) => (
-            <Star key={star} size={13} fill="currentColor" className={star === 4 ? 'catalogue-page__star--partial' : ''} />
-          ))}
-        </div>
         <h3>{product.name}</h3>
         <div className="catalogue-page__pricing">
           <strong>{formatPrice(product.price)}</strong>
@@ -45,15 +40,15 @@ function ProductPage({ product, pageNumber, isWishlisted, onToggleWishlist, onPe
         <div className="catalogue-page__actions">
           <button
             type="button"
-            className={`catalogue-page__wishlist${isWishlisted ? ' is-saved' : ''}`}
-            onClick={() => onToggleWishlist(product.id)}
-            aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-            aria-pressed={isWishlisted}
+            className="catalogue-page__cart"
+            onClick={() => onAddToBag(product)}
+            aria-label={`Add ${product.name} to bag`}
+            title="Add to bag"
           >
-            <Heart size={17} fill={isWishlisted ? 'currentColor' : 'none'} />
+            <ShoppingBag size={17} />
           </button>
           <button type="button" className="catalogue-page__add" onClick={() => onPersonalize(product)}>
-            <ShoppingBag size={15} />
+            <Sparkles size={15} />
             Personalize Order
           </button>
         </div>
@@ -64,7 +59,7 @@ function ProductPage({ product, pageNumber, isWishlisted, onToggleWishlist, onPe
   );
 }
 
-function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onPersonalize }) {
+function ProductCatalogue({ products, onAddToBag, onPersonalize }) {
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 639px)').matches);
   const [pageIndex, setPageIndex] = useState(0);
   const [flip, setFlip] = useState(null);
@@ -259,14 +254,6 @@ function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onPersonali
 
   return (
     <div className="catalogue">
-      <div className="catalogue__heading">
-        <div>
-          <p>THE GIFT EDIT</p>
-          <h3>Thoughtfully chosen. Beautifully remembered.</h3>
-        </div>
-        <span className="catalogue__brand">A COLLECTION BY LINA&apos;S</span>
-      </div>
-
       <div
         className={`catalogue-book catalogue-book--${bookState}${flip ? ' is-turning' : ''}${isMobile ? ' is-mobile' : ''}`}
         tabIndex={0}
@@ -306,8 +293,7 @@ function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onPersonali
                   key={product?.id ?? `blank-${productIndex}`}
                   product={product}
                   pageNumber={productIndex + 1}
-                  isWishlisted={product ? wishlistIds.includes(product.id) : false}
-                  onToggleWishlist={onToggleWishlist}
+                  onAddToBag={onAddToBag}
                   onPersonalize={onPersonalize}
                 />
               );
@@ -325,6 +311,7 @@ function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onPersonali
                 <ProductPage
                   product={products[flip.frontIndex]}
                   pageNumber={flip.frontIndex + 1}
+                  onAddToBag={onAddToBag}
                   onPersonalize={onPersonalize}
                 />
               </div>
@@ -332,8 +319,7 @@ function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onPersonali
                 <ProductPage
                   product={products[flip.backIndex]}
                   pageNumber={flip.backIndex + 1}
-                  isWishlisted={wishlistIds.includes(products[flip.backIndex]?.id)}
-                  onToggleWishlist={onToggleWishlist}
+                  onAddToBag={onAddToBag}
                   onPersonalize={onPersonalize}
                 />
               </div>
@@ -363,13 +349,6 @@ function ProductCatalogue({ products, wishlistIds, onToggleWishlist, onPersonali
           {bookState === 'closed' ? 'Open Book →' : isAtEnd ? 'Explore Gifts' : 'Next →'}
         </button>
       </div>
-      <p className="catalogue__hint">
-        {bookState === 'closed'
-          ? 'Click the book cover to explore the collection'
-          : isAtEnd
-            ? 'End of the collection · click the left side to go back'
-            : 'Click anywhere on the right side to continue · click the left side to go back'}
-      </p>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { products as featuredProducts } from '../src/data/mockData.js';
 import { ourCollectionProducts } from '../src/data/ourCollectionProducts.js';
 import { personalizedProducts } from '../src/data/personalizedData.js';
+import { bestSellingProducts } from '../src/data/bestSellingProducts.js';
 import { giftCategories } from '../src/data/giftCategories.js';
 
 const defaultProductImage = '/gift-box-3d.png';
@@ -9,6 +10,7 @@ export const catalogSources = {
   featured: featuredProducts,
   collections: ourCollectionProducts,
   personalized: personalizedProducts,
+  bestSellers: bestSellingProducts,
 };
 
 export const staticProducts = [...new Map(

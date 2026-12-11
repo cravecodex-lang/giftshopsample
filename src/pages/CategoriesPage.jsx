@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -22,7 +23,9 @@ import SearchOverlay from '../components/SearchOverlay';
 import WishlistDrawer from '../components/WishlistDrawer';
 import { contactConfig } from '../data/contactConfig';
 import { personalizedCategories, personalizedProducts } from '../data/personalizedData';
+import { bestSellingProducts } from '../data/bestSellingProducts';
 import { getProductImage } from '../data/productImages';
+import { ourCollectionProducts } from '../data/ourCollectionProducts';
 import './CategoriesPage.css';
 
 const farewellAudiences = [
@@ -104,6 +107,14 @@ const allPersonalizedCategory = {
   productIds: personalizedProducts.map((product) => product.id),
 };
 
+const mergeCategoryCatalogProducts = (products) => {
+  const mergedProducts = new Map(
+    [...ourCollectionProducts, ...bestSellingProducts].map((product) => [product.id, product]),
+  );
+  products.forEach((product) => mergedProducts.set(product.id, product));
+  return [...mergedProducts.values()];
+};
+
 const navigationLinks = [
   { label: 'Home', to: '/' },
   { label: 'Categories', to: '/categories' },
@@ -114,7 +125,16 @@ const navigationLinks = [
   { label: 'Contact Us', to: '/contact' },
 ];
 
-function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onViewProduct, prefersReducedMotion }) {
+function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onViewProduct, onZoomProduct, prefersReducedMotion, compact = false }) {
+  const image = (
+    <img
+      src={getProductImage(product)}
+      alt={compact ? '' : product.name}
+      loading="lazy"
+      className={`w-full transition duration-500 group-hover:scale-105 ${compact ? 'h-24 bg-white object-contain object-center sm:h-72' : 'h-64 object-cover sm:h-72'}`}
+    />
+  );
+
   return (
     <motion.article
       initial={prefersReducedMotion ? false : { opacity: 0, y: 22 }}
@@ -122,47 +142,64 @@ function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onVi
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.4 }}
       whileHover={prefersReducedMotion ? undefined : { y: -5 }}
-      className="group overflow-hidden rounded-[26px] border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)]"
+      className={`group overflow-hidden border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)] ${compact ? 'rounded-[18px] sm:rounded-[26px]' : 'rounded-[26px]'}`}
     >
       <div className="relative overflow-hidden bg-[#eaf4fd]">
-        <img
-          src={getProductImage(product)}
-          alt={product.name}
-          loading="lazy"
-          className="h-64 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-72"
-        />
+        {compact ? (
+          <button type="button" onClick={() => onZoomProduct(product)} aria-label={`Zoom ${product.name} image`} className="block w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#153b60]">
+            {image}
+          </button>
+        ) : image}
         {product.badge ? (
           <span className="absolute left-4 top-4 rounded-full border border-white/60 bg-white/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#153b60] backdrop-blur">
             {product.badge}
           </span>
         ) : null}
-        <button
-          type="button"
-          onClick={() => onToggleWishlist(product.id)}
-          aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-          aria-pressed={isWishlisted}
-          className={`absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/90 shadow-sm backdrop-blur transition hover:scale-105 ${isWishlisted ? 'text-[#153b60]' : 'text-[#49677f]'}`}
-        >
-          <Heart size={18} fill={isWishlisted ? 'currentColor' : 'none'} />
-        </button>
+        {!compact && (
+          <button
+            type="button"
+            onClick={() => onToggleWishlist(product.id)}
+            aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+            aria-pressed={isWishlisted}
+            className={`absolute flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/90 shadow-sm backdrop-blur transition hover:scale-105 ${isWishlisted ? 'text-[#153b60]' : 'text-[#49677f]'}`}
+          >
+            <Heart size={18} fill={isWishlisted ? 'currentColor' : 'none'} />
+          </button>
+        )}
       </div>
 
-      <div className="p-4 sm:p-5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]">{product.category}</p>
-        <h3 className="mt-2 min-h-[3.2rem] font-display text-[1.45rem] leading-tight text-[#153b60] sm:text-[1.6rem]">
-          {product.name}
+      <div className={compact ? 'p-2.5 sm:p-5' : 'p-4 sm:p-5'}>
+        <p className={compact ? 'hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9] sm:block' : 'text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]'}>{product.category}</p>
+        <h3 className={compact
+          ? 'line-clamp-2 min-h-[2rem] font-display text-xs leading-4 text-[#153b60] sm:mt-2 sm:min-h-[3.2rem] sm:text-[1.6rem] sm:leading-tight'
+          : 'mt-2 min-h-[3.2rem] font-display text-[1.45rem] leading-tight text-[#153b60] sm:text-[1.6rem]'}>
+          {compact ? (
+            <button type="button" onClick={() => onViewProduct({ ...product, image: getProductImage(product) })} className="text-left">
+              {product.name}
+            </button>
+          ) : product.name}
         </h3>
-        <div className="mt-3 flex items-center gap-3">
-          <span className="text-lg font-semibold text-[#153b60]">₹{product.price.toLocaleString('en-IN')}</span>
-          {product.originalPrice ? (
-            <span className="text-sm text-[#8ba0b1] line-through">₹{product.originalPrice.toLocaleString('en-IN')}</span>
-          ) : null}
+        <div className={compact ? 'mt-1 flex min-h-7 items-center justify-between gap-1 sm:mt-3 sm:justify-start sm:gap-3' : 'mt-3 flex items-center gap-3'}>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={compact ? 'text-xs font-semibold text-[#153b60] sm:text-lg' : 'text-lg font-semibold text-[#153b60]'}>₹{product.price.toLocaleString('en-IN')}</span>
+            {product.originalPrice ? (
+              <span className={compact ? 'text-[9px] text-[#8ba0b1] line-through sm:text-sm' : 'text-sm text-[#8ba0b1] line-through'}>₹{product.originalPrice.toLocaleString('en-IN')}</span>
+            ) : null}
+          </div>
+          {compact && (
+            <button type="button" onClick={() => onAddToBag({ ...product, image: getProductImage(product) })} aria-label={`Add ${product.name} to bag`} title="Add to bag" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#153b60] text-white sm:hidden">
+              <ShoppingBag size={14} />
+            </button>
+          )}
         </div>
-        <div className="mt-5 flex items-center gap-2">
+        <div className={compact ? 'mt-5 hidden items-center gap-2 sm:flex' : 'mt-5 flex items-center gap-2'}>
           <button
             type="button"
             onClick={() => onViewProduct({ ...product, image: getProductImage(product) })}
-            className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full border border-[#dce9f5] bg-[#f7fbff] px-3 text-xs font-semibold text-[#153b60] transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]"
+            aria-label={`View ${product.name}`}
+            className={compact
+              ? 'inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full border border-[#dce9f5] bg-[#f7fbff] px-3 text-xs font-semibold text-[#153b60] transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]'
+              : 'inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full border border-[#dce9f5] bg-[#f7fbff] px-3 text-xs font-semibold text-[#153b60] transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]'}
           >
             <Eye size={15} />
             View Product
@@ -211,10 +248,11 @@ function CategoriesPage({
   const navigate = useNavigate();
   const carouselRef = useRef(null);
   const productSectionRef = useRef(null);
+  const [zoomedProduct, setZoomedProduct] = useState(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState(categoryImageCards[0].id);
   const [sortBy, setSortBy] = useState('popularity');
   const [visibleCount, setVisibleCount] = useState(4);
-  const [catalogProducts, setCatalogProducts] = useState(initialProducts);
+  const [catalogProducts, setCatalogProducts] = useState(() => mergeCategoryCatalogProducts(initialProducts));
   const [catalogError, setCatalogError] = useState('');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
@@ -229,13 +267,22 @@ function CategoriesPage({
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
+    if (!zoomedProduct) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setZoomedProduct(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [zoomedProduct]);
+
+  useEffect(() => {
     const controller = new AbortController();
     fetch('/api/products?catalog=all', { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error('The product catalog could not be loaded.');
         const catalog = await response.json();
         if (!Array.isArray(catalog.items)) throw new Error('The product catalog response was invalid.');
-        setCatalogProducts(catalog.items);
+        setCatalogProducts(mergeCategoryCatalogProducts(catalog.items));
         setCatalogError('');
       })
       .catch((error) => {
@@ -274,16 +321,19 @@ function CategoriesPage({
       ?? categoryImageCards.find((category) => category.id === selectedCategoryId)
     ?? homeCategories.find((category) => category.id === selectedCategoryId)
     ?? categoryImageCards[0];
+  const isAnniversaryCategory = selectedCategoryId === 'anniversary';
   const categoryProducts = useMemo(() => {
     const allowedIds = selectedCategory?.productIds ?? [];
     const minValue = minPrice === '' ? null : Number(minPrice);
     const maxValue = maxPrice === '' ? null : Number(maxPrice);
     const matches = catalogProducts.filter((product) => {
-      const matchesCategory = selectedProductCategory
-        ? product.categoryId === selectedProductCategory.id || product.menuCategoryId === selectedProductCategory.id
-        : allowedIds.includes(product.id)
-          || product.categoryId === selectedCategory?.id
-          || product.category === selectedCategory?.title;
+      const matchesCategory = selectedCategoryId === 'anniversary'
+        ? allowedIds.includes(product.id)
+        : selectedProductCategory
+          ? product.categoryId === selectedProductCategory.id || product.menuCategoryId === selectedProductCategory.id
+          : allowedIds.includes(product.id)
+            || product.categoryId === selectedCategory?.id
+            || product.category === selectedCategory?.title;
       if (!matchesCategory) return false;
       if (minValue !== null && product.price < minValue) return false;
       if (maxValue !== null && product.price > maxValue) return false;
@@ -310,7 +360,7 @@ function CategoriesPage({
       return getPopularity(second) - getPopularity(first)
         || sourceOrder.get(first.id) - sourceOrder.get(second.id);
     });
-  }, [catalogProducts, maxPrice, minPrice, selectedCategory, selectedProductCategory, sortBy]);
+  }, [catalogProducts, maxPrice, minPrice, selectedCategory, selectedCategoryId, selectedProductCategory, sortBy]);
 
   const searchResults = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
@@ -394,7 +444,7 @@ function CategoriesPage({
         <div className="border-b border-white/10 bg-[#102D44] px-3 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-white sm:text-[11px] sm:tracking-[0.28em]">
           <div className="mx-auto flex max-w-7xl items-center justify-center gap-3 px-2">
             <span className="text-[#EAF7FF]">Luxury gifting for every celebration</span>
-            <a href="#gift-categories" className="shrink-0 rounded-full border border-white/40 bg-white/10 px-3 py-1.5 text-[9px] font-bold tracking-[0.16em] transition hover:bg-white hover:text-[#153b60] sm:tracking-[0.22em]">
+            <a href={isAnniversaryCategory ? '#category-gifts' : '#gift-categories'} className="shrink-0 rounded-full border border-white/40 bg-white/10 px-3 py-1.5 text-[9px] font-bold tracking-[0.16em] transition hover:bg-white hover:text-[#153b60] sm:tracking-[0.22em]">
               Explore
             </a>
           </div>
@@ -465,6 +515,8 @@ function CategoriesPage({
           <p className="sr-only">Make every celebration memorable with thoughtful and personalised gifts.</p>
         </div>
 
+        {!isAnniversaryCategory && (
+        <>
         <section id="gift-categories" className="overflow-hidden bg-white py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-7xl px-4 lg:px-8">
             <div className="mb-7 flex items-end justify-between gap-5 sm:mb-9">
@@ -559,14 +611,32 @@ function CategoriesPage({
             </div>
           </div>
         </section>
+        </>
+        )}
 
         <section ref={productSectionRef} id="category-gifts" className="mx-auto max-w-7xl scroll-mt-28 px-4 py-12 sm:py-16 lg:px-8 lg:py-20">
-          <div className="mb-7 flex flex-col gap-5 sm:mb-9 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#7b98b0] sm:text-xs">Curated for your choice</p>
-              <h2 className="mt-2 font-display text-3xl text-[#153B60] sm:text-4xl">{selectedCategory.title}</h2>
-              <p className="mt-2 text-sm text-[#69839a]">{selectedCategory.subtitle ?? selectedCategory.description}</p>
+          {isAnniversaryCategory && (
+            <div className="mb-4">
+              <Link to="/#categories" className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#d9e8f6] bg-white px-3 py-2 text-xs font-semibold text-[#456b87] transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]">
+                <ArrowLeft size={15} /> Back to Categories
+              </Link>
             </div>
+          )}
+          <div className={isAnniversaryCategory
+            ? 'mb-7 flex justify-center text-center sm:mb-9'
+            : 'mb-7 flex flex-col gap-5 sm:mb-9 sm:flex-row sm:items-end sm:justify-between'}>
+            <div className={isAnniversaryCategory ? 'w-full' : ''}>
+              {!isAnniversaryCategory && (
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#7b98b0] sm:text-xs">Curated for your choice</p>
+              )}
+              <h2 className={`${isAnniversaryCategory ? '' : 'mt-2'} font-display text-3xl text-[#153B60] sm:text-4xl`}>
+                {selectedCategory.title}
+              </h2>
+              {!isAnniversaryCategory && (
+                <p className="mt-2 text-sm text-[#69839a]">{selectedCategory.subtitle ?? selectedCategory.description}</p>
+              )}
+            </div>
+            {!isAnniversaryCategory && (
             <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
               <p className="text-sm font-medium text-[#526f88]">
                 <span className="font-semibold text-[#153b60]">{categoryProducts.length}</span> {categoryProducts.length === 1 ? 'thoughtful gift' : 'thoughtful gifts'}
@@ -605,6 +675,7 @@ function CategoriesPage({
                 </select>
               </label>
             </div>
+            )}
           </div>
 
           {catalogError ? (
@@ -734,20 +805,22 @@ function CategoriesPage({
 
           {categoryProducts.length ? (
             <>
-              <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-                {categoryProducts.slice(0, visibleCount).map((product) => (
+              <div className={`grid gap-3 sm:gap-5 ${isAnniversaryCategory ? 'grid-cols-2' : 'sm:grid-cols-2'} lg:grid-cols-3 xl:grid-cols-4`}>
+                {categoryProducts.slice(0, selectedCategoryId === 'anniversary' ? categoryProducts.length : visibleCount).map((product) => (
                   <ProductCard
                     key={product.id}
                     product={product}
                     isWishlisted={wishlistIds.includes(product.id)}
                     onToggleWishlist={onToggleWishlist}
                     onAddToBag={onAddToBag}
-                    onViewProduct={onViewProduct}
+                    onViewProduct={isAnniversaryCategory ? onPersonalizeProduct : onViewProduct}
+                    onZoomProduct={setZoomedProduct}
                     prefersReducedMotion={prefersReducedMotion}
+                    compact={isAnniversaryCategory}
                   />
                 ))}
               </div>
-              {visibleCount < categoryProducts.length ? (
+              {selectedCategoryId !== 'anniversary' && visibleCount < categoryProducts.length ? (
                 <div className="mt-9 text-center">
                   <button type="button" onClick={() => setVisibleCount((count) => count + 4)} className="rounded-full border border-[#153b60]/20 bg-white px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-[#153b60] shadow-sm transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]">
                     Load more gifts
@@ -831,6 +904,56 @@ function CategoriesPage({
         onAddToBag={onAddToBag}
         onPersonalize={onPersonalizeProduct}
       />
+      <AnimatePresence>
+        {zoomedProduct && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${zoomedProduct.name} image preview`}
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setZoomedProduct(null)}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-[#102D44]/90 p-4"
+          >
+            <motion.div
+              initial={prefersReducedMotion ? false : { scale: 0.78, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.86, opacity: 0 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(event) => event.stopPropagation()}
+              className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-white p-3 shadow-2xl sm:rounded-3xl sm:p-5"
+            >
+              <button
+                type="button"
+                onClick={() => setZoomedProduct(null)}
+                aria-label="Close image preview"
+                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#153B60] shadow"
+              >
+                <X size={18} />
+              </button>
+              <img src={getProductImage(zoomedProduct)} alt={zoomedProduct.name} className="max-h-[70svh] w-full rounded-xl object-contain object-center sm:rounded-2xl" />
+              <div className="flex items-center justify-between gap-3 px-1 pt-3">
+                <div className="min-w-0">
+                  <h2 className="line-clamp-2 font-display text-base text-[#153B60] sm:text-xl">{zoomedProduct.name}</h2>
+                  <p className="mt-1 text-sm font-semibold text-[#153B60]">₹{zoomedProduct.price.toLocaleString('en-IN')}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const productToView = zoomedProduct;
+                    setZoomedProduct(null);
+                    onPersonalizeProduct(productToView);
+                  }}
+                  className="shrink-0 rounded-full bg-[#153B60] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#214D73]"
+                >
+                  View product
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <QuickViewModal product={selectedProduct} onClose={onCloseProduct} onAddToBag={onAddToBag} />
       <AccountAuthModal isOpen={accountOpen} onClose={() => onSetAccountOpen(false)} />
     </div>

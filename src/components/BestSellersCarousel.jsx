@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Heart, ShoppingBag } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import { getProductImage } from '../data/productImages';
 import './BestSellersCarousel.css';
 
 const mod = (value, length) => ((value % length) + length) % length;
 
-function BestSellersCarousel({ products, wishlistIds, onToggleWishlist, onAddToBag, onProductClick }) {
+function BestSellersCarousel({ products, wishlistIds, onToggleWishlist, onProductClick }) {
   const stageRef = useRef(null);
   const cardsRef = useRef([]);
   const phaseRef = useRef(0);
@@ -121,9 +121,7 @@ function BestSellersCarousel({ products, wishlistIds, onToggleWishlist, onAddToB
   return (
     <div className="best-sellers">
       <div className="best-sellers__heading">
-        <p>THOUGHTFULLY CHOSEN · BEAUTIFULLY REMEMBERED</p>
-        <h2>BEST SELLERS</h2>
-        <span>Little things. Beautiful memories.</span>
+        <h2>Best Sellers</h2>
       </div>
 
       <div
@@ -156,8 +154,9 @@ function BestSellersCarousel({ products, wishlistIds, onToggleWishlist, onAddToB
               onClick={(event) => handleProductClick(event, { ...product, image: getProductImage(product) })}
               aria-label={`View ${product.name}`}
             >
-              <img src={getProductImage(product)} alt={product.name} draggable="false" />
-              <span className="best-sellers__image-shade" />
+              <span className="best-sellers__image">
+                <img src={getProductImage(product)} alt={product.name} draggable="false" />
+              </span>
               <span className="best-sellers__product-info">
                 <span className="best-sellers__category">{product.category}</span>
                 <span className="best-sellers__name">{product.name}</span>
@@ -172,15 +171,6 @@ function BestSellersCarousel({ products, wishlistIds, onToggleWishlist, onAddToB
               aria-pressed={wishlistIds.includes(product.id)}
             >
               <Heart size={16} fill={wishlistIds.includes(product.id) ? 'currentColor' : 'none'} />
-            </button>
-            <button
-              type="button"
-              className="best-sellers__add"
-              onClick={() => onAddToBag(product)}
-              aria-label={`Add ${product.name} to bag`}
-            >
-              <ShoppingBag size={14} />
-              <span>Add to Bag</span>
             </button>
           </article>
         ))}

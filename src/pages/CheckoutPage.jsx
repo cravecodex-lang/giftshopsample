@@ -127,7 +127,7 @@ function CheckoutPage({ items, onOrderPlaced }) {
             postalCode: values.get('postalCode'),
           },
           items: items.map((item) => ({
-            productId: item.id,
+            productId: item.baseProductId || item.id,
             quantity: item.quantity,
             personalization: item.personalization,
             deliveryPreference: item.deliveryPreference,
@@ -242,10 +242,18 @@ function CheckoutPage({ items, onOrderPlaced }) {
                 {orderItems.filter((item) => item.personalization).map((item) => (
                   <div key={item.id} className="flex items-start gap-3 text-sm">
                     {item.personalization.photo && <img src={item.personalization.photo} alt="Uploaded personalization" className="h-12 w-12 rounded-lg object-cover" />}
+                    {item.personalization.photos?.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {item.personalization.photos.map((photo, index) => (
+                          <img key={index} src={photo} alt={`Uploaded magazine photo ${index + 1}`} className="h-12 w-12 rounded-lg object-cover" />
+                        ))}
+                      </div>
+                    )}
                     <div className="min-w-0">
                       <p className="font-medium text-[#183B56]">{item.name}</p>
                       {item.personalization.name && <p className="mt-1 text-xs text-[#5d7383]">Name: {item.personalization.name}</p>}
                       {item.personalization.message && <p className="mt-1 text-xs text-[#5d7383]">Message: {item.personalization.message}</p>}
+                      {item.personalization.giftWrap && <p className="mt-1 text-xs text-[#5d7383]">Gift wrap: Yes (+ ₹30.00)</p>}
                       {(item.personalization.fontStyle || item.personalization.designStyle) && (
                         <p className="mt-1 text-xs text-[#5d7383]">{[item.personalization.fontStyle, item.personalization.designStyle].filter(Boolean).join(' · ')}</p>
                       )}
@@ -407,6 +415,7 @@ function CheckoutPage({ items, onOrderPlaced }) {
                         <div className="mt-1 space-y-1 text-[11px] leading-4 text-[#71869A]">
                           {item.personalization.name && <p>Name: {item.personalization.name}</p>}
                           {item.personalization.message && <p>Message: {item.personalization.message}</p>}
+                          {item.personalization.giftWrap && <p>Gift wrap: Yes (+ ₹30.00)</p>}
                           {(item.personalization.fontStyle || item.personalization.designStyle) && (
                             <p>{[item.personalization.fontStyle, item.personalization.designStyle].filter(Boolean).join(' · ')}</p>
                           )}
@@ -414,6 +423,13 @@ function CheckoutPage({ items, onOrderPlaced }) {
                           {item.deliveryPreference?.date && <p>Preferred date: {item.deliveryPreference.date}</p>}
                           {item.deliveryPreference?.slot && <p>Preferred time: {item.deliveryPreference.slot}</p>}
                           {item.personalization.photo && <img src={item.personalization.photo} alt="Uploaded personalization" className="mt-2 h-10 w-10 rounded-md object-cover" />}
+                          {item.personalization.photos?.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              {item.personalization.photos.map((photo, index) => (
+                                <img key={index} src={photo} alt={`Uploaded magazine photo ${index + 1}`} className="h-10 w-10 rounded-md object-cover" />
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

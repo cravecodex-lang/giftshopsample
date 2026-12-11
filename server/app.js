@@ -43,6 +43,7 @@ import storeAdminRouter from './storeAdmin.js';
 const app = express();
 
 app.disable('x-powered-by');
+app.use('/api/orders', express.json({ limit: '6mb' }));
 app.use(express.json({ limit: '2mb' }));
 
 app.get('/health', (_request, response) => {

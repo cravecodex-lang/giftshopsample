@@ -320,9 +320,9 @@ function PremiumGiftFinder({ products, onAddToBag, onViewProduct }) {
     <section className="relative mx-auto mt-6 w-full max-w-[1400px] px-3 sm:px-4 lg:px-6">
       <style>{`
         .gift-finder-shell {
-          background: linear-gradient(135deg, #edf7ff 0%, #dfeefc 25%, #e7f3ff 100%);
-          border: 1px solid rgba(21, 59, 96, 0.08);
-          box-shadow: 0 28px 80px rgba(21, 59, 96, 0.09);
+          background: linear-gradient(135deg, #e5f3ff 0%, #d6eafb 48%, #eaf5ff 100%);
+          border: 1px solid rgba(69, 133, 190, 0.28);
+          box-shadow: 0 28px 80px rgba(21, 59, 96, 0.15), 0 0 0 6px rgba(135, 206, 235, 0.1);
         }
         .gift-finder-visual {
           position: relative;
@@ -541,8 +541,8 @@ function PremiumGiftFinder({ products, onAddToBag, onViewProduct }) {
         .gift-finder-mini-box .gift-finder-mini-box__lid::before { left: -12%; transform: rotate(32deg); }
         .gift-finder-mini-box .gift-finder-mini-box__lid::after { right: -12%; transform: rotate(-32deg); }
         .gift-finder-card {
-          background: rgba(255,255,255,0.6);
-          border: 1px solid rgba(21,59,96,0.08);
+          background: rgba(255,255,255,0.82);
+          border: 1px solid rgba(93,151,202,0.2);
           backdrop-filter: blur(18px);
         }
         .gift-finder-option {
@@ -567,18 +567,9 @@ function PremiumGiftFinder({ products, onAddToBag, onViewProduct }) {
         Find a Perfect Gift
       </h2>
       <div className="gift-finder-shell relative overflow-hidden rounded-[34px] bg-[#edf8ff]">
-        <div className="grid gap-0 lg:grid-cols-2">
-          <div className="gift-finder-visual relative min-h-[220px] overflow-hidden p-0 sm:min-h-[320px] lg:min-h-[500px]">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(255,255,255,0.72),_rgba(255,255,255,0)_54%)]" aria-hidden="true" />
-            <img
-              src="/perfect-gift.png"
-              alt="Blue gift box surrounded by golden ribbons and thoughtful gift ideas"
-              className="h-full w-full object-cover object-center"
-            />
-          </div>
-
+        <div className="grid">
           <div className="gift-finder-card relative flex min-h-[380px] items-center justify-center p-3 sm:min-h-[500px] sm:p-6 lg:p-8">
-            <div className="w-full max-w-[610px] rounded-[28px] border border-[#dfeaf7] bg-white/70 p-4 shadow-[0_20px_60px_rgba(21,59,96,0.08)] backdrop-blur-md sm:p-6 lg:p-7">
+            <div className="w-full max-w-[760px] rounded-[28px] border border-[#bcd8ef] bg-white/90 p-4 shadow-[0_24px_65px_rgba(21,59,96,0.14)] backdrop-blur-md sm:p-6 lg:p-7">
               <div className="mb-6 flex items-center justify-between gap-3">
                 <div className="flex w-full items-center justify-between gap-2">
                   {[...Array(giftFinderSteps.length)].map((_, index) => {
@@ -680,10 +671,15 @@ function PremiumGiftFinder({ products, onAddToBag, onViewProduct }) {
                       <button
                         type="button"
                         onClick={handleNext}
-                        className="ml-auto inline-flex w-full max-w-[210px] items-center justify-center gap-2 rounded-full bg-[#153b60] px-5 py-3 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(21,59,96,0.18)] transition hover:bg-[#0f2d49]"
+                        className="ml-auto inline-flex min-h-11 w-full max-w-[190px] items-center justify-center gap-1.5 rounded-full bg-[#153b60] px-3 py-2 text-xs font-semibold text-white shadow-[0_18px_40px_rgba(21,59,96,0.18)] transition hover:bg-[#0f2d49] sm:max-w-[210px] sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
                       >
-                        {isFinalStep ? 'Find My Perfect Gift' : 'Continue'}
-                        <ArrowRight size={16} />
+                        {isFinalStep ? (
+                          <>
+                            <span className="sm:hidden">Find My Gift</span>
+                            <span className="hidden sm:inline">Find My Perfect Gift</span>
+                          </>
+                        ) : 'Continue'}
+                        <ArrowRight size={14} className="shrink-0 sm:h-4 sm:w-4" />
                       </button>
                     </div>
                   </motion.div>
@@ -767,7 +763,6 @@ function ShopByBudget({ selectedBudgetRange, onSelectBudget }) {
   return (
     <div className="mx-auto mt-12 max-w-4xl sm:mt-16">
       <div className="text-center">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#A9874D]">A lovely gift for every budget</p>
         <h3 className="mt-2 font-display text-2xl text-[#183B56] sm:text-3xl">Shop by Budget</h3>
       </div>
       <div className="mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:gap-6">
@@ -813,10 +808,9 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
   const firstGroupRef = useRef(null);
   const dragRef = useRef(null);
   const draggedClickRef = useRef(false);
-  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
-    if (prefersReducedMotion || isPaused) return undefined;
+    if (prefersReducedMotion) return undefined;
 
     let frameId;
     let previousTime = 0;
@@ -825,7 +819,7 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
       const cycleWidth = firstGroupRef.current?.scrollWidth ?? 0;
       if (viewport && cycleWidth) {
         const elapsed = previousTime ? Math.min(time - previousTime, 50) : 0;
-        viewport.scrollLeft += elapsed * 0.028;
+        viewport.scrollLeft += elapsed * 0.018;
         if (viewport.scrollLeft >= cycleWidth) viewport.scrollLeft -= cycleWidth;
       }
       previousTime = time;
@@ -834,7 +828,7 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
 
     frameId = window.requestAnimationFrame(scrollFrame);
     return () => window.cancelAnimationFrame(frameId);
-  }, [isPaused, prefersReducedMotion]);
+  }, [prefersReducedMotion]);
 
   const scrollByCategory = (direction) => {
     const viewport = viewportRef.current;
@@ -888,24 +882,11 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
       draggedClickRef.current = true;
       window.setTimeout(() => { draggedClickRef.current = false; }, 0);
     }
-    if (!event.currentTarget.matches(':hover') && !event.currentTarget.contains(document.activeElement)) {
-      setIsPaused(false);
-    }
   };
 
   return (
     <div
       className="w-full"
-      onPointerEnter={() => setIsPaused(true)}
-      onPointerLeave={() => {
-        if (!dragRef.current && !viewportRef.current?.contains(document.activeElement)) setIsPaused(false);
-      }}
-      onFocusCapture={() => setIsPaused(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget) && !event.currentTarget.matches(':hover')) {
-          setIsPaused(false);
-        }
-      }}
       onClickCapture={(event) => {
         if (draggedClickRef.current) {
           event.preventDefault();
@@ -1072,7 +1053,7 @@ function CustomerReviews() {
           aria-label={`Review ${activeIndex + 1} of ${visibleReviews.length}`}
         >
           <div aria-hidden="true" className="pointer-events-none absolute inset-2 rounded-[20px] border border-white/[0.06] sm:inset-3 sm:rounded-[25px]" />
-          <div className="relative grid items-center gap-7 lg:grid-cols-[1fr_0.7fr] lg:gap-10">
+          <div className="relative">
             <div className="min-w-0">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
@@ -1138,31 +1119,6 @@ function CustomerReviews() {
               </AnimatePresence>
             </div>
 
-            <div aria-hidden="true" className="relative mx-auto flex h-44 w-full max-w-[300px] items-center justify-center sm:h-52">
-              <div className="absolute h-36 w-36 rounded-full bg-[#57a9d8]/15 blur-3xl sm:h-44 sm:w-44" />
-              <motion.div
-                className="relative h-36 w-40"
-                animate={prefersReducedMotion ? undefined : { y: [0, -5, 0], rotate: [0, 1.5, 0] }}
-                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                <div className="absolute bottom-1 left-4 right-4 h-6 rounded-[50%] bg-black/35 blur-md" />
-                <div className="absolute bottom-5 left-5 right-5 h-[82px] skew-y-[-5deg] rounded-b-md border border-[#8dcbea]/50 bg-gradient-to-br from-[#4ca1d1] via-[#216b9f] to-[#12466f] shadow-[inset_8px_0_15px_rgba(255,255,255,.13),inset_-10px_0_18px_rgba(0,0,0,.2),0_16px_25px_rgba(0,0,0,.28)]" />
-                <div className="absolute bottom-[84px] left-3 right-3 h-6 -skew-y-[-5deg] rounded-sm border border-[#9bd5ed]/50 bg-gradient-to-b from-[#70b9df] to-[#398bbd] shadow-[0_4px_9px_rgba(0,0,0,.24)]" />
-                <div className="absolute bottom-5 left-1/2 top-[31px] w-5 -translate-x-1/2 bg-gradient-to-r from-[#d6eff7] via-[#f2fbff] to-[#a5d6e8] shadow-[0_0_12px_rgba(179,226,242,.23)]" />
-                <div className="absolute bottom-[83px] left-1/2 top-[25px] w-5 -translate-x-1/2 bg-gradient-to-r from-[#d6eff7] via-[#f2fbff] to-[#a5d6e8]" />
-                <div className="absolute left-1/2 top-3 h-5 w-8 -translate-x-1/2 rounded-full border-[5px] border-[#c6e6f1] shadow-[0_2px_6px_rgba(0,0,0,.2)]" />
-                <div className="absolute left-[calc(50%-30px)] top-3 h-5 w-8 rotate-[28deg] rounded-full border-[5px] border-[#a9d9eb]" />
-                <div className="absolute left-[calc(50%-2px)] top-3 h-5 w-8 -rotate-[28deg] rounded-full border-[5px] border-[#a9d9eb]" />
-              </motion.div>
-              <motion.span
-                className="absolute right-[16%] top-[18%] text-[#e6c980]"
-                animate={prefersReducedMotion ? undefined : { y: [0, -5, 0], opacity: [0.55, 1, 0.55] }}
-                transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                <Sparkles size={16} />
-              </motion.span>
-              <span className="absolute bottom-[18%] left-[16%] h-1.5 w-1.5 rounded-full bg-[#e6c980] shadow-[0_0_10px_#e6c980]" />
-            </div>
           </div>
         </article>
 
@@ -1358,7 +1314,10 @@ function HomePage() {
           item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item,
         );
       }
-      return [...current, { ...product, quantity: 1 }];
+      return [...current, {
+        ...product,
+        quantity: Number.isInteger(product.quantity) && product.quantity > 0 ? product.quantity : 1,
+      }];
     });
     setCartOpen(openCart);
     setWishlistOpen(false);
@@ -1464,8 +1423,8 @@ function HomePage() {
           </div>
         </div>
 
-        <nav className="mx-auto flex max-w-7xl items-center justify-between px-3 py-2 sm:px-4 sm:py-4 lg:px-8">
-          <Link to="/" aria-label="Home" className="shrink-0">
+        <nav className="relative mx-auto flex max-w-7xl items-center justify-between px-3 py-4 sm:px-4 sm:py-4 lg:px-8">
+          <Link to="/" aria-label="Home" className="absolute left-1/2 z-10 -translate-x-1/2 shrink-0 xl:static xl:translate-x-0">
             <Logo compact />
           </Link>
 
@@ -1491,17 +1450,17 @@ function HomePage() {
             })}
           </div>
 
-          <div className="flex items-center gap-0.5 sm:gap-1">
-            <button type="button" onClick={() => setSearchOpen(true)} className="flex h-8 w-8 items-center justify-center rounded-full text-white transition hover:bg-white/10 hover:text-[#87CEEB] sm:h-9 sm:w-9" aria-label="Search gifts">
+          <div className="ml-auto flex items-center gap-0 sm:gap-1 xl:ml-0">
+            <button type="button" onClick={() => setSearchOpen(true)} className="flex h-7 w-7 items-center justify-center rounded-full text-white transition hover:bg-white/10 hover:text-[#87CEEB] sm:h-9 sm:w-9" aria-label="Search gifts">
               <Search size={19} />
             </button>
-            <button type="button" onClick={() => setAccountOpen(true)} className="flex h-8 w-8 items-center justify-center rounded-full text-white transition hover:bg-white/10 hover:text-[#87CEEB] sm:h-9 sm:w-9" aria-label="Open account login">
+            <button type="button" onClick={() => setAccountOpen(true)} className="flex h-7 w-7 items-center justify-center rounded-full text-white transition hover:bg-white/10 hover:text-[#87CEEB] sm:h-9 sm:w-9" aria-label="Open account login">
               <UserRound size={19} />
             </button>
-            <button type="button" onClick={() => setWishlistOpen(true)} className="flex h-8 w-8 items-center justify-center rounded-full text-white transition hover:bg-white/10 hover:text-[#87CEEB] sm:h-9 sm:w-9" aria-label="Open wishlist">
+            <button type="button" onClick={() => setWishlistOpen(true)} className="flex h-7 w-7 items-center justify-center rounded-full text-white transition hover:bg-white/10 hover:text-[#87CEEB] sm:h-9 sm:w-9" aria-label="Open wishlist">
               <Heart size={19} />
             </button>
-            <button type="button" onClick={() => setCartOpen(true)} className="relative flex h-8 w-8 items-center justify-center rounded-full text-white transition hover:bg-white/10 hover:text-[#87CEEB] sm:h-9 sm:w-9" aria-label={`Cart, ${cartCount} items`}>
+            <button type="button" onClick={() => setCartOpen(true)} className="relative flex h-7 w-7 items-center justify-center rounded-full text-white transition hover:bg-white/10 hover:text-[#87CEEB] sm:h-9 sm:w-9" aria-label={`Cart, ${cartCount} items`}>
               <ShoppingBag size={19} />
               <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#87CEEB] px-1 text-[9px] font-semibold text-[#183B56]">
                 {cartCount}
@@ -1509,7 +1468,7 @@ function HomePage() {
             </button>
           </div>
 
-          <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="rounded-full border border-white/30 bg-white/10 p-3 text-white xl:hidden" aria-label="Open navigation menu">
+          <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="absolute left-3 rounded-full border border-white/30 bg-white/10 p-3 text-white xl:hidden" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}>
             {menuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </nav>
@@ -1543,7 +1502,7 @@ function HomePage() {
         </AnimatePresence>
       </header>
 
-      <main id="home" className="pt-[112px] sm:pt-[124px] lg:pt-[132px]">
+      <main id="home" className="pt-[128px] sm:pt-[124px] lg:pt-[132px]">
         {location.pathname === '/new-arrivals' ? (
           <section id="new-arrivals-products" className="min-h-[65vh] bg-white py-10 sm:py-16">
             <div className="mx-auto max-w-7xl px-4 lg:px-8">
@@ -1576,6 +1535,8 @@ function HomePage() {
           <PersonalizedGiftsContent
             onAddToBag={handleAddToBag}
             onBuyNow={handleBuyNow}
+            wishlistIds={wishlistIds}
+            onToggleWishlist={toggleWishlist}
           />
         ) : (
           <>
@@ -1585,6 +1546,10 @@ function HomePage() {
             selectedCategory={selectedCategory}
             prefersReducedMotion={prefersReducedMotion}
             onSelectCategory={(categoryId) => {
+              if (categoryId === 'anniversary') {
+                navigate('/categories?category=anniversary#category-gifts');
+                return;
+              }
               setSelectedCategory(categoryId);
               setSelectedBudgetRange(null);
               document.getElementById('featured-products')?.scrollIntoView({
@@ -1606,25 +1571,22 @@ function HomePage() {
           />
         </section>
 
-        <section id="featured-products" className="bg-[#F8FBFF] py-10 sm:py-20 lg:py-24">
+        <section id="featured-products" className="bg-[#F8FBFF] pb-10 pt-16 sm:pb-20 sm:pt-24 lg:pb-24 lg:pt-28">
           <div className="mx-auto max-w-7xl px-4 lg:px-8">
-            <div className="mb-8 flex flex-col gap-4 sm:mb-12 md:flex-row md:items-end md:justify-between">
-              <div>
-                <h2 className="font-display text-[clamp(2rem,8vw,3rem)] leading-tight text-[#183B56]">
+            <div className="mb-8 text-center sm:mb-12">
+              <h2 className="font-display text-[clamp(2rem,8vw,3rem)] leading-tight text-[#183B56]">
                   {selectedBudgetRange
                     ? selectedBudgetRange.amount
                       ? `Gifts under ₹${selectedBudgetRange.amount}`
                       : `Gifts ${selectedBudgetRange.label}`
                     : 'Our Collections'}
-                </h2>
-              </div>
+              </h2>
             </div>
 
             {filteredProducts.length ? (
               <ProductCatalogue
                 products={filteredProducts}
-                wishlistIds={wishlistIds}
-                onToggleWishlist={toggleWishlist}
+                onAddToBag={handleAddToBag}
                 onPersonalize={handlePersonalizeProduct}
               />
             ) : (
@@ -1655,8 +1617,7 @@ function HomePage() {
               products={bestSellingProducts}
               wishlistIds={wishlistIds}
               onToggleWishlist={toggleWishlist}
-              onAddToBag={handleAddToBag}
-              onProductClick={setSelectedProduct}
+              onProductClick={handlePersonalizeProduct}
             />
             <PremiumGiftFinder
               products={products}
@@ -1681,25 +1642,23 @@ function HomePage() {
                   description: 'Make their next chapter unforgettable.',
                   buttonLabel: 'Shop farewell gifts',
                   message: "Hi, I'm looking for a farewell gift.",
-                  image: '/gift-box-3d.png',
-                  detailImage: '/Golden%20Happy%20Married%20Life%20Plaque.png',
+                  image: '/farewell-gifts-banner.png',
                   background: 'from-[#EAF7FC] via-[#F2F5FF] to-[#EFEAFF]',
-                  imageAlt: 'Blue gift box and keepsake plaque',
+                  imageAlt: 'Blue farewell gift box, keepsake mug, and graduation scroll',
                 },
                 {
                   title: 'Return Gifts',
                   description: 'Thank your guests with a thoughtful keepsake.',
-                  buttonLabel: 'Enquire about return gifts',
+                  buttonLabel: 'Shop return gifts',
                   message: "Hi, I'm looking for return gifts for my guests.",
-                  image: '/category-return-gifts.png',
-                  detailImage: '/gift-box-3d.png',
+                  image: '/return-gifts-banner.png',
                   background: 'from-[#EAF7FC] via-[#F2F5FF] to-[#EFEAFF]',
                   imageAlt: 'Blue thank-you gift bags arranged with white flowers',
                 },
               ].map((card) => (
                 <article
                   key={card.title}
-                  className={`group relative isolate flex min-h-[250px] overflow-hidden rounded-[24px] bg-gradient-to-br ${card.background} p-6 shadow-[0_18px_48px_rgba(24,59,86,0.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_58px_rgba(24,59,86,0.14)] sm:min-h-[290px] sm:rounded-[30px] sm:p-8`}
+                  className={`gift-promo-card group relative isolate flex min-h-[250px] overflow-hidden rounded-[24px] border border-[#9bc8e8]/55 bg-gradient-to-br ${card.background} p-6 shadow-[0_18px_48px_rgba(24,59,86,0.13)] ring-1 ring-white/80 transition duration-300 hover:-translate-y-1 hover:border-[#75b6e3] hover:shadow-[0_28px_64px_rgba(24,59,86,0.2)] sm:min-h-[290px] sm:rounded-[30px] sm:p-8`}
                 >
                   <div className="relative z-10 flex w-[58%] flex-col items-start justify-center sm:w-[55%]">
                     <h3 className="font-display text-[clamp(1.7rem,4vw,2.7rem)] font-medium uppercase leading-tight tracking-wide text-[#102D44]">
@@ -1734,12 +1693,6 @@ function HomePage() {
                       src={card.image}
                       alt={card.imageAlt}
                       className="h-[88%] w-[90%] object-contain drop-shadow-[0_18px_18px_rgba(24,59,86,0.16)] transition duration-500 group-hover:scale-105"
-                    />
-                    <img
-                      src={card.detailImage}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute bottom-[8%] right-[4%] h-20 w-20 rounded-full border-[5px] border-white/90 object-cover shadow-[0_12px_28px_rgba(24,59,86,0.17)] transition duration-500 group-hover:-translate-y-2 sm:bottom-[9%] sm:right-[6%] sm:h-28 sm:w-28"
                     />
                   </div>
                 </article>
