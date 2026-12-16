@@ -22,6 +22,7 @@ import QuickViewModal from '../components/QuickViewModal';
 import SearchOverlay from '../components/SearchOverlay';
 import WishlistDrawer from '../components/WishlistDrawer';
 import { contactConfig } from '../data/contactConfig';
+import { categoryOnlyProductIds, categoryOnlyProducts } from '../data/categoryOnlyProducts';
 import { personalizedCategories, personalizedProducts } from '../data/personalizedData';
 import { bestSellingProducts } from '../data/bestSellingProducts';
 import { getProductImage } from '../data/productImages';
@@ -50,50 +51,68 @@ const returnGiftOccasions = [
 
 const categoryImageCards = [
   {
-    id: 'happy-married-life-plaque',
-    title: 'Golden Happy Married Life Plaque',
-    subtitle: 'A keepsake for a favourite moment.',
-    image: '/Golden%20Happy%20Married%20Life%20Plaque.png',
-    productIds: ['personalized-photo-frame', 'collection-photo-frame'],
-  },
-  {
     id: 'crystal-keepsake-lamp',
     title: 'Personalized Crystal Baby Keepsake Lamp',
+    displayTitle: '3D Crystal Ball',
     subtitle: 'A soft glow for a precious memory.',
     image: '/Personalized%20Crystal%20Baby%20Keepsake%20Lamp.png',
-    productIds: ['personalized-crystal-lamp', 'collection-crystal-led'],
+    productIds: ['ultrasound-amber-crystal-globe'],
   },
   {
-    id: 'portrait-photo-mug',
-    title: 'Personalized Portrait Photo Mug',
-    subtitle: 'Keep a favourite face close every day.',
-    image: '/Personalized%20Portrait%20Photo%20Mug.png',
-    productIds: ['personalized-photo-mug'],
+    id: 'crystal-keychain',
+    title: '3D Crystal Keychain',
+    displayTitle: '3D Crystal Keychain',
+    subtitle: 'A crystal keychain for a favourite photo.',
+    image: '/Zip%20file/Zip%20file/Crystal%20Portrait%20Keychain%20on%20Glossy%20Black.webp',
+    productIds: ['cube-crystal-keychain', 'heart-crystal-keychain', 'round-crystal-keychain'],
   },
   {
-    id: 'photo-clock-set',
-    title: 'Personalized Photo Clock Set',
-    subtitle: 'Make a favourite photo part of every day.',
-    image: '/personalized-photo-clock-set.png',
-    productIds: ['collection-photo-clock'],
+    id: '3d-crystal',
+    title: '3D Crystal',
+    displayTitle: '3D Crystal',
+    subtitle: 'A crystal keepsake made with your favourite photo.',
+    image: '/Zip%20file/Zip%20file/Crystal%20Engraved%20Couple%20Portrait.webp',
+    productIds: [
+      'single-head-3d-crystal-5cm',
+      'double-head-3d-crystal-5cm',
+      'double-head-3d-crystal-6x4x4cm',
+      'double-head-3d-crystal-8x5x5cm',
+    ],
   },
   {
-    id: 'moon-led-lamp',
-    title: 'Romantic Crescent Moon LED Lamp',
-    subtitle: 'A little light for a meaningful story.',
-    image: '/Romantic%20Crescent%20Moon%20LED%20Lamp.png',
-    productIds: ['anniversary-moon-lamp', 'collection-moon-lamp'],
+    id: 'wood-engravings',
+    title: 'Wood Engravings',
+    displayTitle: 'Wood Engravings',
+    subtitle: 'Personalised wooden keepsakes, supplied with a stand.',
+    image: '/Zip%20file/Zip%20file/Heart-Shaped%20Family%20Keepsake%20Plaque.webp',
+    productIds: ['wood-heart-family-plaque', 'wood-together-forever-plaque'],
   },
   {
-    id: 'photo-album-keychain',
-    title: 'Romantic Mini Photo Album Keychain',
-    subtitle: 'Carry your favourite memories anywhere.',
-    image: '/Romantic%20Mini%20Photo%20Album%20Keychain.png',
-    productIds: ['name-photo-keychain', 'collection-keychain'],
+    id: '3d-model-pen-stand',
+    title: '3D Model Pen Stand',
+    displayTitle: '3D Model Pen Stand',
+    subtitle: 'Personalised desk gifts with text only—no photo upload needed.',
+    image: '/Zip%20file/Zip%20file/Doctor%E2%80%99s%20Coat%20Desk%20Organizer%20and%20Clock%20Plaque.webp',
+    productIds: ['personalized-judge-desk-clock', 'doctor-coat-desk-organizer-clock-plaque'],
+  },
+  {
+    id: 'sling-bag',
+    title: 'Sling Bag',
+    displayTitle: 'Sling Bag',
+    subtitle: 'Choose your favourite colour.',
+    image: '/Zip%20file/Zip%20file/White%20Zelvi%20Bag%20with%20Crystal%20Accents.webp',
+    productIds: [
+      'sling-bag-black',
+      'sling-bag-brown',
+      'sling-bag-green',
+      'sling-bag-pink',
+      'sling-bag-red',
+    ],
   },
   {
     id: 'silver-heart-locket',
     title: 'Silver Heart Locket on Green Grass',
+    displayTitle: 'Heart Locket',
     subtitle: 'A little keepsake made for two.',
     image: '/Silver%20Heart%20Locket%20on%20Green%20Grass.png',
     productIds: ['couple-story-frame'],
@@ -112,6 +131,9 @@ const mergeCategoryCatalogProducts = (products) => {
     [...ourCollectionProducts, ...bestSellingProducts].map((product) => [product.id, product]),
   );
   products.forEach((product) => mergedProducts.set(product.id, product));
+  [...categoryOnlyProducts]
+    .sort((first, second) => first.price - second.price)
+    .forEach((product) => mergedProducts.set(product.id, product));
   return [...mergedProducts.values()];
 };
 
@@ -125,13 +147,22 @@ const navigationLinks = [
   { label: 'Contact Us', to: '/contact' },
 ];
 
-function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onViewProduct, onZoomProduct, prefersReducedMotion, compact = false }) {
+function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onBuyNow, onViewProduct, onCustomizeProduct, onZoomProduct, prefersReducedMotion, compact = false }) {
+  const isCategoryOnlyProduct = categoryOnlyProductIds.has(product.id);
+  const categoryOnlyProduct = categoryOnlyProducts.find((item) => item.id === product.id);
+  const isDirectBuyProduct = categoryOnlyProduct?.directBuyNow === true;
+  const [directBuyText, setDirectBuyText] = useState('');
+  const imageFitClass = isCategoryOnlyProduct
+    ? `${['crystal-keychain', '3d-crystal'].includes(categoryOnlyProduct?.categoryId) ? 'bg-black' : categoryOnlyProduct?.categoryId === 'sling-bag' ? 'bg-[#ead2ba]' : 'bg-white'} object-contain object-center`
+    : 'object-cover';
   const image = (
     <img
       src={getProductImage(product)}
       alt={compact ? '' : product.name}
       loading="lazy"
-      className={`w-full transition duration-500 group-hover:scale-105 ${compact ? 'h-24 bg-white object-contain object-center sm:h-72' : 'h-64 object-cover sm:h-72'}`}
+      className={`w-full transition duration-500 group-hover:scale-105 ${compact
+        ? `h-24 ${categoryOnlyProduct?.categoryId === 'sling-bag' ? 'bg-[#ead2ba]' : 'bg-white'} object-contain object-center sm:h-72`
+        : `h-64 ${imageFitClass} sm:h-72`}`}
     />
   );
 
@@ -142,9 +173,9 @@ function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onVi
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.4 }}
       whileHover={prefersReducedMotion ? undefined : { y: -5 }}
-      className={`group overflow-hidden border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)] ${compact ? 'rounded-[18px] sm:rounded-[26px]' : 'rounded-[26px]'}`}
+      className={`group overflow-hidden border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)] ${compact ? 'rounded-[18px] sm:rounded-[26px]' : 'rounded-[26px]'} ${isCategoryOnlyProduct ? 'flex h-full flex-col' : ''}`}
     >
-      <div className="relative overflow-hidden bg-[#eaf4fd]">
+      <div className={`relative overflow-hidden ${categoryOnlyProduct?.categoryId === 'sling-bag' ? 'bg-[#ead2ba]' : 'bg-[#eaf4fd]'}`}>
         {compact ? (
           <button type="button" onClick={() => onZoomProduct(product)} aria-label={`Zoom ${product.name} image`} className="block w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#153b60]">
             {image}
@@ -168,20 +199,27 @@ function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onVi
         )}
       </div>
 
-      <div className={compact ? 'p-2.5 sm:p-5' : 'p-4 sm:p-5'}>
-        <p className={compact ? 'hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9] sm:block' : 'text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]'}>{product.category}</p>
+      <div className={`${compact ? 'p-2.5 sm:p-5' : 'p-4 sm:p-5'} ${isCategoryOnlyProduct ? 'flex flex-1 flex-col' : ''}`}>
+        {!isCategoryOnlyProduct && (
+          <p className={compact ? 'hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9] sm:block' : 'text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]'}>{product.category}</p>
+        )}
         <h3 className={compact
           ? 'line-clamp-2 min-h-[2rem] font-display text-xs leading-4 text-[#153b60] sm:mt-2 sm:min-h-[3.2rem] sm:text-[1.6rem] sm:leading-tight'
-          : 'mt-2 min-h-[3.2rem] font-display text-[1.45rem] leading-tight text-[#153b60] sm:text-[1.6rem]'}>
+          : isCategoryOnlyProduct
+            ? 'mt-2 line-clamp-2 min-h-[3.5rem] font-display text-[1.35rem] leading-tight text-[#153b60] sm:text-[1.45rem]'
+            : 'mt-2 min-h-[3.2rem] font-display text-[1.45rem] leading-tight text-[#153b60] sm:text-[1.6rem]'}>
           {compact ? (
             <button type="button" onClick={() => onViewProduct({ ...product, image: getProductImage(product) })} className="text-left">
               {product.name}
             </button>
           ) : product.name}
         </h3>
-        <div className={compact ? 'mt-1 flex min-h-7 items-center justify-between gap-1 sm:mt-3 sm:justify-start sm:gap-3' : 'mt-3 flex items-center gap-3'}>
+        {categoryOnlyProduct && categoryOnlyProduct.categoryId !== 'crystal-keychain' && (
+          <p className="mt-2 min-h-6 w-fit max-w-full truncate rounded-full border border-[#D4E5F2] bg-[#EDF6FD] px-2 py-0.5 text-[10px] font-semibold leading-4 text-[#315D7A] sm:text-xs">{categoryOnlyProduct.shortDescription}</p>
+        )}
+        <div className={compact ? 'mt-1 flex min-h-7 items-center justify-between gap-1 sm:mt-3 sm:justify-start sm:gap-3' : `mt-3 flex min-h-7 items-center gap-3 ${isCategoryOnlyProduct ? 'pt-3' : ''}`}>
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={compact ? 'text-xs font-semibold text-[#153b60] sm:text-lg' : 'text-lg font-semibold text-[#153b60]'}>₹{product.price.toLocaleString('en-IN')}</span>
+            <span className={compact ? 'text-xs font-semibold text-[#153b60] sm:text-lg' : 'text-lg font-semibold text-[#153b60]'}>{product.sizeOptions?.length ? 'From ' : ''}₹{product.price.toLocaleString('en-IN')}</span>
             {product.originalPrice ? (
               <span className={compact ? 'text-[9px] text-[#8ba0b1] line-through sm:text-sm' : 'text-sm text-[#8ba0b1] line-through'}>₹{product.originalPrice.toLocaleString('en-IN')}</span>
             ) : null}
@@ -192,28 +230,80 @@ function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onVi
             </button>
           )}
         </div>
-        <div className={compact ? 'mt-5 hidden items-center gap-2 sm:flex' : 'mt-5 flex items-center gap-2'}>
-          <button
-            type="button"
-            onClick={() => onViewProduct({ ...product, image: getProductImage(product) })}
-            aria-label={`View ${product.name}`}
-            className={compact
-              ? 'inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full border border-[#dce9f5] bg-[#f7fbff] px-3 text-xs font-semibold text-[#153b60] transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]'
-              : 'inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full border border-[#dce9f5] bg-[#f7fbff] px-3 text-xs font-semibold text-[#153b60] transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]'}
-          >
-            <Eye size={15} />
-            View Product
-          </button>
-          <button
-            type="button"
-            onClick={() => onAddToBag({ ...product, image: getProductImage(product) })}
-            aria-label={`Add ${product.name} to bag`}
-            title="Add to bag"
-            className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#153b60] text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#214d73] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b9d9f5]"
-          >
-            <ShoppingBag size={17} />
-            <Plus className="absolute right-[9px] top-[8px] rounded-full bg-[#153b60]" size={9} strokeWidth={3} />
-          </button>
+        {isDirectBuyProduct && (
+          <label className="mt-4 block text-xs font-semibold text-[#315D7A]">
+            Text for personalization
+            <input
+              type="text"
+              value={directBuyText}
+              onChange={(event) => setDirectBuyText(event.target.value)}
+              maxLength={60}
+              placeholder="Enter the text to engrave"
+              className="mt-1.5 min-h-10 w-full rounded-xl border border-[#dce9f5] bg-white px-3 text-sm font-normal text-[#243746] outline-none transition placeholder:text-[#8ba0b1] focus:border-[#397FA3] focus:ring-2 focus:ring-[#397FA3]/20"
+            />
+          </label>
+        )}
+        <div className={isCategoryOnlyProduct ? 'mt-auto flex items-center gap-2 pt-4' : compact ? 'mt-5 hidden items-center gap-2 sm:flex' : 'mt-5 flex items-center gap-2'}>
+          {isCategoryOnlyProduct ? (
+            isDirectBuyProduct ? (
+              <button
+                type="button"
+                disabled={!directBuyText.trim()}
+                onClick={() => onBuyNow({
+                  ...product,
+                  id: `${product.id}-${Date.now()}`,
+                  baseProductId: product.id,
+                  quantity: 1,
+                  personalization: { name: directBuyText.trim() },
+                })}
+                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-[#153b60] px-3 text-xs font-semibold text-white transition hover:bg-[#214d73] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#397FA3] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Buy Now
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onCustomizeProduct(product)}
+                  className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-[#153b60] px-3 text-xs font-semibold text-white transition hover:bg-[#214d73] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#397FA3]"
+                >
+                  Customise
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onCustomizeProduct(product)}
+                  aria-label="Customise this gift before adding it to your cart"
+                  title="Customise before adding to cart"
+                  className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#153b60] text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#214d73] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b9d9f5]"
+                >
+                  <ShoppingBag size={17} />
+                  <Plus className="absolute right-[9px] top-[8px] rounded-full bg-[#153b60]" size={9} strokeWidth={3} />
+                </button>
+              </>
+            )
+          ) : (
+            <button
+              type="button"
+              onClick={() => onViewProduct({ ...product, image: getProductImage(product) })}
+              aria-label={`View ${product.name}`}
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full border border-[#dce9f5] bg-[#f7fbff] px-3 text-xs font-semibold text-[#153b60] transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]"
+            >
+              <Eye size={15} />
+              View Product
+            </button>
+          )}
+          {!isCategoryOnlyProduct && (
+            <button
+              type="button"
+              onClick={() => onAddToBag({ ...product, image: getProductImage(product) })}
+              aria-label={`Add ${product.name} to bag`}
+              title="Add to bag"
+              className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#153b60] text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#214d73] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b9d9f5]"
+            >
+              <ShoppingBag size={17} />
+              <Plus className="absolute right-[9px] top-[8px] rounded-full bg-[#153b60]" size={9} strokeWidth={3} />
+            </button>
+          )}
         </div>
       </div>
     </motion.article>
@@ -239,6 +329,7 @@ function CategoriesPage({
   onUpdateQuantity,
   onRemoveItem,
   onCheckout,
+  onBuyNow,
   onViewProduct,
   selectedProduct,
   onCloseProduct,
@@ -250,12 +341,9 @@ function CategoriesPage({
   const productSectionRef = useRef(null);
   const [zoomedProduct, setZoomedProduct] = useState(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState(categoryImageCards[0].id);
-  const [sortBy, setSortBy] = useState('popularity');
   const [visibleCount, setVisibleCount] = useState(4);
   const [catalogProducts, setCatalogProducts] = useState(() => mergeCategoryCatalogProducts(initialProducts));
   const [catalogError, setCatalogError] = useState('');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
   const [hamperItemIds, setHamperItemIds] = useState([]);
   const [hamperPackaging, setHamperPackaging] = useState('Blue gift box');
   const [hamperCard, setHamperCard] = useState('Thank-you card');
@@ -324,9 +412,9 @@ function CategoriesPage({
   const isAnniversaryCategory = selectedCategoryId === 'anniversary';
   const categoryProducts = useMemo(() => {
     const allowedIds = selectedCategory?.productIds ?? [];
-    const minValue = minPrice === '' ? null : Number(minPrice);
-    const maxValue = maxPrice === '' ? null : Number(maxPrice);
     const matches = catalogProducts.filter((product) => {
+      if (selectedCategoryId === 'crystal-keepsake-lamp' && product.id === 'personalized-crystal-lamp') return false;
+      if (selectedProductCategory?.id === 'mugs' && product.id === 'personalized-photo-mug') return false;
       const matchesCategory = selectedCategoryId === 'anniversary'
         ? allowedIds.includes(product.id)
         : selectedProductCategory
@@ -335,20 +423,18 @@ function CategoriesPage({
             || product.categoryId === selectedCategory?.id
             || product.category === selectedCategory?.title;
       if (!matchesCategory) return false;
-      if (minValue !== null && product.price < minValue) return false;
-      if (maxValue !== null && product.price > maxValue) return false;
       return true;
     });
     const sourceOrder = new Map(matches.map((product, index) => [product.id, index]));
 
     return matches.sort((first, second) => {
-      if (sortBy === 'price-low') return first.price - second.price;
-      if (sortBy === 'price-high') return second.price - first.price;
+      if (selectedCategoryId === '3d-crystal') {
+        return allowedIds.indexOf(first.id) - allowedIds.indexOf(second.id);
+      }
 
-      if (sortBy === 'newest') {
-        const firstIsNew = first.badge?.toLowerCase() === 'new' ? 1 : 0;
-        const secondIsNew = second.badge?.toLowerCase() === 'new' ? 1 : 0;
-        return secondIsNew - firstIsNew || sourceOrder.get(first.id) - sourceOrder.get(second.id);
+      if (selectedCategoryId === 'crystal-keepsake-lamp') {
+        return first.price - second.price
+          || sourceOrder.get(first.id) - sourceOrder.get(second.id);
       }
 
       const getPopularity = (product) => {
@@ -360,7 +446,7 @@ function CategoriesPage({
       return getPopularity(second) - getPopularity(first)
         || sourceOrder.get(first.id) - sourceOrder.get(second.id);
     });
-  }, [catalogProducts, maxPrice, minPrice, selectedCategory, selectedCategoryId, selectedProductCategory, sortBy]);
+  }, [catalogProducts, selectedCategory, selectedCategoryId, selectedProductCategory]);
 
   const searchResults = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
@@ -430,8 +516,6 @@ function CategoriesPage({
   const handleCategorySelect = (categoryId) => {
     setSelectedCategoryId(categoryId);
     setVisibleCount(4);
-    setMinPrice('');
-    setMaxPrice('');
     productSectionRef.current?.scrollIntoView({
       behavior: prefersReducedMotion ? 'auto' : 'smooth',
       block: 'start',
@@ -450,12 +534,12 @@ function CategoriesPage({
           </div>
         </div>
 
-        <nav className="mx-auto flex max-w-7xl items-center justify-between px-3 py-3 sm:px-4 sm:py-4 lg:px-8">
-          <Link to="/" aria-label="Home" className="shrink-0">
+        <nav className="relative mx-auto flex max-w-7xl items-center justify-between px-3 py-3 sm:px-4 sm:py-4 lg:px-8">
+          <Link to="/" aria-label="Home" className="absolute left-1/2 z-10 -translate-x-1/2 shrink-0 xl:static xl:translate-x-0">
             <Logo compact />
           </Link>
 
-          <div className="hidden items-center gap-8 lg:flex">
+          <div className="hidden items-center gap-8 xl:flex">
             {navigationLinks.map((link) => (
               <Link
                 key={link.label}
@@ -468,7 +552,7 @@ function CategoriesPage({
             ))}
           </div>
 
-          <div className="flex items-center gap-0.5 sm:gap-1">
+          <div className="ml-auto flex items-center gap-0.5 sm:gap-1 xl:ml-0">
             <button type="button" onClick={() => setSearchOpen(true)} className="flex h-8 w-8 items-center justify-center rounded-full text-white transition hover:bg-white/10 hover:text-[#B9D9F5] sm:h-9 sm:w-9" aria-label="Search gifts">
               <Search size={19} />
             </button>
@@ -484,7 +568,7 @@ function CategoriesPage({
             </button>
           </div>
 
-          <button type="button" onClick={() => setMenuOpen((open) => !open)} className="rounded-full border border-white/30 bg-white/10 p-3 text-white lg:hidden" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen}>
+          <button type="button" onClick={() => setMenuOpen((open) => !open)} className="absolute left-3 rounded-full border border-white/30 bg-white/10 p-3 text-white xl:hidden" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen}>
             {menuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </nav>
@@ -495,7 +579,7 @@ function CategoriesPage({
               initial={{ opacity: 0, y: -12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
-              className="border-t border-white/15 bg-[#153b60] px-4 py-5 lg:hidden"
+              className="border-t border-white/15 bg-[#153b60] px-4 py-5 xl:hidden"
             >
               <div className="space-y-4">
                 {navigationLinks.map((link) => (
@@ -519,13 +603,17 @@ function CategoriesPage({
         <>
         <section id="gift-categories" className="overflow-hidden bg-white py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-7xl px-4 lg:px-8">
-            <div className="mb-7 flex items-end justify-between gap-5 sm:mb-9">
+            <div className="relative mb-7 flex justify-center text-center sm:mb-9">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#7b98b0] sm:text-xs">Thoughtfully curated</p>
-                <h2 className="mt-2 font-display text-3xl leading-tight text-[#153B60] sm:text-4xl lg:text-5xl">Explore Gift Collections</h2>
-                <p className="mt-3 max-w-xl text-sm leading-6 text-[#69839a] sm:text-base">Find thoughtful gifts for celebrations, special people, and every memorable moment.</p>
+                <h2 className="font-display text-3xl leading-tight text-[#153B60] sm:text-4xl lg:text-5xl">Explore Gift Collections</h2>
+                <div aria-hidden="true" className="relative mx-auto mt-3 flex w-24 items-center justify-center">
+                  <span className="absolute inset-x-0 top-1/2 h-px bg-[#F0D9DE]" />
+                  <span className="relative bg-white px-2 text-[#D98296]">
+                    <Heart size={16} strokeWidth={1.8} fill="#F9DDE4" />
+                  </span>
+                </div>
               </div>
-              <div className="hidden shrink-0 items-center gap-2 sm:flex">
+              <div className="absolute right-0 top-1/2 hidden -translate-y-1/2 items-center gap-2 sm:flex">
                 <button type="button" onClick={() => scrollCarousel(-1)} aria-label="Previous gift collections" className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d9e8f6] bg-white text-[#153b60] transition hover:bg-[#edf6ff]">
                   <ChevronLeft size={20} />
                 </button>
@@ -544,22 +632,23 @@ function CategoriesPage({
                     data-category-id={category.id}
                     onClick={() => handleCategorySelect(category.id)}
                     aria-pressed={selectedCategoryId === category.id}
-                    aria-label={`Show ${category.title}`}
-                    className={`gift-category-carousel-card group relative isolate aspect-[13/9] shrink-0 snap-start overflow-hidden rounded-[26px] bg-[#eff6fc] text-left shadow-[0_20px_55px_rgba(21,59,96,0.16)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D8B779] sm:rounded-[32px] ${selectedCategoryId === category.id ? 'ring-2 ring-[#D8B779] ring-offset-2' : ''}`}
+                    aria-label={`Show ${category.displayTitle}`}
+                    className={`gift-category-carousel-card group relative isolate flex w-[clamp(140px,38vw,170px)] shrink-0 snap-start flex-col overflow-hidden rounded-[20px] bg-white text-left shadow-[0_16px_40px_rgba(21,59,96,0.14)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D8B779] sm:w-[clamp(190px,25vw,260px)] sm:rounded-[24px] ${selectedCategoryId === category.id ? 'ring-2 ring-[#D8B779] ring-offset-2' : ''}`}
                     whileHover={prefersReducedMotion ? undefined : { y: -4 }}
                     whileTap={{ scale: 0.99 }}
-                    style={{ flexBasis: 'clamp(280px, 30%, 370px)' }}
                   >
-                    <motion.img
-                      src={category.image}
-                      alt=""
-                      loading={index < 3 ? 'eager' : 'lazy'}
-                      className="absolute inset-0 h-full w-full object-cover"
-                      whileHover={prefersReducedMotion ? undefined : { scale: 1.06 }}
-                      transition={{ duration: 0.7, ease: 'easeOut' }}
-                    />
-                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#102D44]/90 to-transparent px-5 pb-5 pt-14 font-display text-xl text-white sm:text-2xl">
-                      {category.title}
+                    <span className={`relative block aspect-square w-full overflow-hidden ${category.id === 'crystal-keychain' ? 'bg-black' : 'bg-[#eff6fc]'}`}>
+                      <motion.img
+                        src={category.image}
+                        alt=""
+                        loading={index < 3 ? 'eager' : 'lazy'}
+                        className={`absolute inset-0 h-full w-full ${category.id === 'crystal-keychain' ? 'object-contain' : 'object-cover'}`}
+                        whileHover={prefersReducedMotion ? undefined : { scale: 1.06 }}
+                        transition={{ duration: 0.7, ease: 'easeOut' }}
+                      />
+                    </span>
+                    <span className="flex min-h-10 items-center justify-center px-2 py-2 text-center font-display text-sm leading-tight text-[#183B56] sm:min-h-12 sm:px-3 sm:text-lg">
+                      {category.displayTitle}
                     </span>
                   </motion.button>
                 ))}
@@ -576,41 +665,6 @@ function CategoriesPage({
           </div>
         </section>
 
-        <section className="bg-white py-10 sm:py-14">
-          <div className="mx-auto max-w-7xl px-4 lg:px-8">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#7890A2]">Find their kind of special</p>
-                <h2 className="mt-2 font-display text-3xl text-[#153B60] sm:text-4xl">Shop by Category</h2>
-              </div>
-              <button type="button" onClick={() => handleCategorySelect(allPersonalizedCategory.id)} className="text-sm font-semibold text-[#456B87] hover:text-[#153B60]">
-                View all gifts
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-              {personalizedCategories.map((category) => {
-                const isSelected = selectedProductCategory?.id === category.id;
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    onClick={() => handleCategorySelect(`product-category-${category.id}`)}
-                    aria-pressed={isSelected}
-                    className={`group h-full overflow-hidden rounded-[20px] border bg-[#F8FAFC] text-left transition hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(21,59,96,0.12)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8B779] ${isSelected ? 'border-[#153B60] ring-2 ring-[#153B60]/10' : 'border-[#E2EAF0]'}`}
-                  >
-                    <div className="aspect-[4/3] overflow-hidden">
-                      <img src={category.image} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                    </div>
-                    <div className="p-3">
-                      <span className="block text-xs font-semibold leading-4 text-[#153B60] sm:text-sm">{category.title}</span>
-                      <span className="mt-1 hidden text-[10px] leading-4 text-[#71869A] xl:block">{category.description}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </section>
         </>
         )}
 
@@ -641,39 +695,6 @@ function CategoriesPage({
               <p className="text-sm font-medium text-[#526f88]">
                 <span className="font-semibold text-[#153b60]">{categoryProducts.length}</span> {categoryProducts.length === 1 ? 'thoughtful gift' : 'thoughtful gifts'}
               </p>
-              <label className="flex items-center gap-2 rounded-full border border-[#d9e8f6] bg-white px-3 py-2 text-xs text-[#526f88] shadow-sm">
-                <span>Min ₹</span>
-                <input
-                  type="number"
-                  min="0"
-                  inputMode="numeric"
-                  value={minPrice}
-                  onChange={(event) => { setMinPrice(event.target.value); setVisibleCount(4); }}
-                  aria-label="Minimum price"
-                  className="w-16 bg-transparent font-semibold text-[#153b60] outline-none"
-                />
-              </label>
-              <label className="flex items-center gap-2 rounded-full border border-[#d9e8f6] bg-white px-3 py-2 text-xs text-[#526f88] shadow-sm">
-                <span>Max ₹</span>
-                <input
-                  type="number"
-                  min="0"
-                  inputMode="numeric"
-                  value={maxPrice}
-                  onChange={(event) => { setMaxPrice(event.target.value); setVisibleCount(4); }}
-                  aria-label="Maximum price"
-                  className="w-16 bg-transparent font-semibold text-[#153b60] outline-none"
-                />
-              </label>
-              <label className="flex items-center gap-2 rounded-full border border-[#d9e8f6] bg-white px-3 py-2 text-xs text-[#526f88] shadow-sm">
-                <span className="whitespace-nowrap">Sort by</span>
-                <select value={sortBy} onChange={(event) => { setSortBy(event.target.value); setVisibleCount(4); }} className="max-w-[155px] bg-transparent font-semibold text-[#153b60] outline-none">
-                  <option value="popularity">Popularity</option>
-                  <option value="newest">Newest</option>
-                  <option value="price-low">Price: Low to High</option>
-                  <option value="price-high">Price: High to Low</option>
-                </select>
-              </label>
             </div>
             )}
           </div>
@@ -813,7 +834,12 @@ function CategoriesPage({
                     isWishlisted={wishlistIds.includes(product.id)}
                     onToggleWishlist={onToggleWishlist}
                     onAddToBag={onAddToBag}
+                    onBuyNow={onBuyNow}
                     onViewProduct={isAnniversaryCategory ? onPersonalizeProduct : onViewProduct}
+                    onCustomizeProduct={(customProduct) => {
+                      navigate(`/personalized/${customProduct.id}`);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
                     onZoomProduct={setZoomedProduct}
                     prefersReducedMotion={prefersReducedMotion}
                     compact={isAnniversaryCategory}
@@ -954,7 +980,16 @@ function CategoriesPage({
           </motion.div>
         )}
       </AnimatePresence>
-      <QuickViewModal product={selectedProduct} onClose={onCloseProduct} onAddToBag={onAddToBag} />
+      <QuickViewModal
+        product={selectedProduct}
+        onClose={onCloseProduct}
+        onAddToBag={onAddToBag}
+        onCustomizeProduct={(customProduct) => {
+          onCloseProduct();
+          navigate(`/personalized/${customProduct.id}`);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
       <AccountAuthModal isOpen={accountOpen} onClose={() => onSetAccountOpen(false)} />
     </div>
   );

@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Edit3, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Check, Download, Edit3, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { readJsonResponse } from '../data/readJsonResponse.js';
 
 const fieldClass = 'mt-1 h-10 w-full rounded-lg border border-[#DDE5EA] bg-white px-3 text-sm text-[#29465C] outline-none focus:border-[#65A7A0] focus:ring-4 focus:ring-[#65A7A0]/10';
 const buttonClass = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#173C55] px-4 text-sm font-semibold text-white transition hover:bg-[#214D69] disabled:cursor-wait disabled:opacity-60';
+const personalizationImageExtension = (image) => {
+  const match = typeof image === 'string' && /^data:image\/(jpeg|png|webp);base64,/i.exec(image);
+  if (!match) return '';
+  return match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
+};
 const orderNextStatuses = {
   pending_payment: ['cancelled'],
   placed: ['processing', 'cancelled'],
@@ -231,14 +236,55 @@ function AdminOperations({ section, admin, onLogout }) {
         <div className="overflow-x-auto rounded-2xl border border-[#E2E9ED] bg-white">
           <table className="w-full min-w-[980px] text-left text-sm">
             <thead className="bg-[#F8FAFB] text-xs uppercase tracking-wide text-[#718293]">
-              <tr><th className="px-4 py-3">Order</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Items</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Payment</th><th className="px-4 py-3">Status</th></tr>
+              <tr><th className="px-4 py-3">Order</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Items &amp; personalization</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Payment</th><th className="px-4 py-3">Status</th></tr>
             </thead>
             <tbody className="divide-y divide-[#EDF0F2]">
               {items.map((order) => (
                 <tr key={order._id} className="align-top">
                   <td className="px-4 py-4"><p className="font-semibold">{order.orderNumber}</p><p className="mt-1 text-xs text-[#8795A0]">{new Date(order.createdAt).toLocaleString('en-IN')}</p></td>
                   <td className="px-4 py-4"><p>{order.customer.name}</p><p className="mt-1 text-xs text-[#718293]">{order.customer.email}</p><p className="mt-1 text-xs text-[#718293]">{order.customer.phone}</p></td>
-                  <td className="px-4 py-4">{order.items.map((item) => <p key={item.productId}>{item.name} × {item.quantity}</p>)}</td>
+                  <td className="max-w-[360px] px-4 py-4">
+                    {order.items.map((item, itemIndex) => {
+                      const personalization = item.personalization;
+                      const photos = [
+                        ...(typeof personalization?.photo === 'string' ? [personalization.photo] : []),
+                        ...(Array.isArray(personalization?.photos)
+                          ? personalization.photos.filter((photo) => typeof photo === 'string')
+                          : []),
+                      ];
+                      return (
+                        <div key={`${item.productId}-${itemIndex}`} className="mb-3 last:mb-0">
+                          <p>{item.name} × {item.quantity}</p>
+                          {personalization && (
+                            <div className="mt-1 space-y-1 rounded-lg bg-[#F8FAFB] p-2 text-xs text-[#526777]">
+                              {personalization.size && <p><span className="font-semibold">Size:</span> {personalization.size}</p>}
+                              {personalization.name && <p className="break-words"><span className="font-semibold">Personalization:</span> {personalization.name}</p>}
+                              {personalization.message && <p className="break-words whitespace-pre-wrap"><span className="font-semibold">Gift message:</span> {personalization.message}</p>}
+                              {personalization.fontStyle && <p>Font: {personalization.fontStyle}</p>}
+                              {personalization.designStyle && <p>Design: {personalization.designStyle}</p>}
+                              {photos.map((photo, photoIndex) => {
+                                const extension = personalizationImageExtension(photo);
+                                if (!extension) return null;
+                                return (
+                                  <div key={`photo-${photoIndex}`} className="flex items-center gap-2 pt-1">
+                                    <img src={photo} alt={`Personalization upload ${photoIndex + 1}`} className="h-10 w-10 rounded-md object-cover" />
+                                    <a
+                                      href={photo}
+                                      download={`${order.orderNumber}-item-${itemIndex + 1}-photo-${photoIndex + 1}.${extension}`}
+                                      className="inline-flex items-center gap-1 font-semibold text-[#176B8A] hover:underline"
+                                    >
+                                      <Download size={13} />
+                                      Download photo {photoIndex + 1}
+                                    </a>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </td>
                   <td className="px-4 py-4 font-semibold">₹{Number(order.total).toLocaleString('en-IN')}</td>
                   <td className="px-4 py-4"><p className="capitalize">{order.paymentMethod}</p><p className="mt-1 text-xs capitalize text-[#718293]">{order.paymentStatus}</p>{canManage && order.paymentMethod === 'cod' && order.status === 'delivered' && order.paymentStatus !== 'paid' && <button type="button" onClick={() => saveJson(`/api/admin/commerce/orders/${order._id}`, 'PATCH', { paymentStatus: 'paid' }, 'Cash payment marked as received.')} className="mt-2 text-xs font-semibold text-[#167A75]">Mark paid</button>}</td>
                   <td className="px-4 py-4">

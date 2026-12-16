@@ -251,6 +251,7 @@ function CheckoutPage({ items, onOrderPlaced }) {
                     )}
                     <div className="min-w-0">
                       <p className="font-medium text-[#183B56]">{item.name}</p>
+                      {item.personalization.size && <p className="mt-1 text-xs text-[#5d7383]">Size: {item.personalization.size}</p>}
                       {item.personalization.name && <p className="mt-1 text-xs text-[#5d7383]">Name: {item.personalization.name}</p>}
                       {item.personalization.message && <p className="mt-1 text-xs text-[#5d7383]">Message: {item.personalization.message}</p>}
                       {item.personalization.giftWrap && <p className="mt-1 text-xs text-[#5d7383]">Gift wrap: Yes (+ ₹30.00)</p>}
@@ -413,6 +414,7 @@ function CheckoutPage({ items, onOrderPlaced }) {
                       <p className="text-sm font-medium text-[#183B56]">{item.name}</p>
                       {item.personalization && (
                         <div className="mt-1 space-y-1 text-[11px] leading-4 text-[#71869A]">
+                          {item.personalization.size && <p>Size: {item.personalization.size}</p>}
                           {item.personalization.name && <p>Name: {item.personalization.name}</p>}
                           {item.personalization.message && <p>Message: {item.personalization.message}</p>}
                           {item.personalization.giftWrap && <p>Gift wrap: Yes (+ ₹30.00)</p>}

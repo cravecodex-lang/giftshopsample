@@ -45,15 +45,26 @@ function isValidPersonalizationPhoto(photo) {
   return Buffer.from(photo.slice(photo.indexOf(',') + 1), 'base64').length <= maximumPersonalizationPhotoBytes;
 }
 
-function normalizePersonalization(input, productId) {
+function normalizePersonalization(input, product) {
+  const productId = product.id;
   const photoLimits = multiplePhotoLimitsByProductId.get(productId);
+  const sizeOptions = Array.isArray(product.sizeOptions) ? product.sizeOptions : [];
   if (input === undefined || input === null) {
+    if (sizeOptions.length > 0) return { error: 'Choose a size for this product.' };
+    if (product.requiresText) return { error: 'Enter the text for this product.' };
     return photoLimits && photoLimits.minimum > 1
       ? { error: photoLimits.error }
       : { value: null };
   }
   if (typeof input !== 'object' || Array.isArray(input)) return { error: 'Product personalization is invalid.' };
   const result = {};
+  if (sizeOptions.length > 0) {
+    const sizeOption = sizeOptions.find((option) => option.label === input.size);
+    if (!sizeOption) return { error: 'Choose an available size for this product.' };
+    result.size = sizeOption.label;
+  } else if (input.size !== undefined) {
+    return { error: 'Product size selection is invalid.' };
+  }
   for (const [field, maxLength] of [['name', 100], ['message', 300], ['fontStyle', 60], ['designStyle', 60]]) {
     if (input[field] !== undefined) {
       if (typeof input[field] !== 'string' || input[field].length > maxLength) {
@@ -62,6 +73,7 @@ function normalizePersonalization(input, productId) {
       result[field] = input[field].trim();
     }
   }
+  if (product.requiresText && !result.name) return { error: 'Enter the text for this product.' };
   if (input.giftWrap !== undefined) {
     if (typeof input.giftWrap !== 'boolean') return { error: 'Product personalization is invalid.' };
     result.giftWrap = input.giftWrap;
@@ -94,7 +106,7 @@ function normalizePersonalization(input, productId) {
 }
 
 function normalizeDeliveryPreference(input) {
-  if (input === undefined || input === null) return null;
+  if (input === undefined || input === null) return { value: null };
   if (typeof input !== 'object' || Array.isArray(input)) return { error: 'Delivery preference is invalid.' };
   const fields = [['location', 120], ['date', 30], ['slot', 60]];
   const value = {};
@@ -132,7 +144,7 @@ function validateCustomer(input) {
   return { value: customer };
 }
 
-function validateItems(input, productsById) {
+export function validateItems(input, productsById) {
   if (!Array.isArray(input) || input.length < 1 || input.length > 50) {
     return { error: 'Your order must contain between 1 and 50 product lines.' };
   }
@@ -150,16 +162,17 @@ function validateItems(input, productsById) {
     if (product.isInStock === false) {
       return { error: `${product.name} is currently out of stock.` };
     }
-    const personalization = normalizePersonalization(requested.personalization, productId);
+    const personalization = normalizePersonalization(requested.personalization, product);
     const deliveryPreference = normalizeDeliveryPreference(requested.deliveryPreference);
     if (personalization.error) return { error: personalization.error };
     if (deliveryPreference.error) return { error: deliveryPreference.error };
+    const selectedSize = product.sizeOptions?.find((option) => option.label === personalization.value?.size);
     items.push({
       productId,
       name: product.name,
       sku: product.sku || '',
       image: product.image || '',
-      unitPrice: Number(product.price) + (personalization.value?.giftWrap ? giftWrapFee : 0),
+      unitPrice: Number(selectedSize?.price ?? product.price) + (personalization.value?.giftWrap ? giftWrapFee : 0),
       quantity,
       inventoryTracked: Boolean(product.trackInventory),
       personalization: personalization.value,

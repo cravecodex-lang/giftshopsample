@@ -1,7 +1,9 @@
 import { X, ShoppingBag } from 'lucide-react';
+import { categoryOnlyProductIds } from '../data/categoryOnlyProducts';
 
-const QuickViewModal = ({ product, onClose, onAddToBag }) => {
+const QuickViewModal = ({ product, onClose, onAddToBag, onCustomizeProduct }) => {
   if (!product) return null;
+  const isCategoryOnlyProduct = categoryOnlyProductIds.has(product.id);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#183B56]/45 p-4 backdrop-blur-sm">
@@ -21,13 +23,23 @@ const QuickViewModal = ({ product, onClose, onAddToBag }) => {
               ) : null}
             </div>
             <p className="mt-5 text-base leading-7 text-[#4a6478]">
-              Crafted to make every moment feel thoughtfully celebrated — with premium detailing, elegant presentation, and a gift experience designed to be remembered.
+              {product.description || 'Crafted to make every moment feel thoughtfully celebrated — with premium detailing, elegant presentation, and a gift experience designed to be remembered.'}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <button type="button" onClick={() => onAddToBag(product)} className="inline-flex items-center gap-2 rounded-full bg-[#183B56] px-5 py-3 text-sm font-medium uppercase tracking-[0.12em] text-white">
-                <ShoppingBag size={16} />
-                Add to Bag
-              </button>
+              {isCategoryOnlyProduct ? (
+                <button
+                  type="button"
+                  onClick={() => onCustomizeProduct(product)}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#183B56] px-5 py-3 text-sm font-medium uppercase tracking-[0.12em] text-white"
+                >
+                  Customise
+                </button>
+              ) : (
+                <button type="button" onClick={() => onAddToBag(product)} className="inline-flex items-center gap-2 rounded-full bg-[#183B56] px-5 py-3 text-sm font-medium uppercase tracking-[0.12em] text-white">
+                  <ShoppingBag size={16} />
+                  Add to Bag
+                </button>
+              )}
               <button type="button" onClick={onClose} className="rounded-full border border-[#D9E7EF] px-5 py-3 text-sm font-medium uppercase tracking-[0.12em] text-[#183B56]">
                 Continue Shopping
               </button>

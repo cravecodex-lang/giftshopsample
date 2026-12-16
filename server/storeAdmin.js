@@ -5,7 +5,7 @@ import { requireAdmin, requireAdminRole } from './adminAuth.js';
 import {
   mergeCategoryCatalog,
   mergeProductCatalog,
-  prepareNewCollectionProduct,
+  prepareNewArrivalProduct,
   staticCategoriesById,
   staticProductsById,
 } from './catalog.js';
@@ -93,7 +93,7 @@ function normalizeProduct(body, current = {}) {
   ) {
     return { error: 'Enter a product name, category, and valid non-negative price.' };
   }
-  if (product.catalog !== undefined && !['featured', 'collections', 'personalized'].includes(product.catalog)) {
+  if (product.catalog !== undefined && !['featured', 'collections', 'personalized', 'newArrivals'].includes(product.catalog)) {
     return { error: 'Choose a valid product catalog.' };
   }
   if (product.originalPrice !== undefined && product.originalPrice !== null) {
@@ -180,10 +180,10 @@ router.post('/products', requireAdminRole('super_admin', 'manager'), async (requ
   if (existing || staticProductsById.has(id)) {
     return response.status(409).json({ error: 'A product with that ID already exists.' });
   }
-  const normalized = normalizeProduct(prepareNewCollectionProduct(body), {
+  const normalized = normalizeProduct(prepareNewArrivalProduct(body), {
     trackInventory: false,
     isInStock: body.isInStock,
-    catalog: 'collections',
+    catalog: 'newArrivals',
     isNewArrival: true,
   });
   if (normalized.error) return response.status(400).json({ error: normalized.error });

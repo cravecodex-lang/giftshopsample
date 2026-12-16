@@ -6,7 +6,7 @@ const productSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 160 },
     category: { type: String, required: true, trim: true, maxlength: 80 },
     categoryId: { type: String, trim: true, maxlength: 80 },
-    catalog: { type: String, enum: ['featured', 'collections', 'personalized'], default: 'collections' },
+    catalog: { type: String, enum: ['featured', 'collections', 'personalized', 'newArrivals'], default: 'collections' },
     price: { type: Number, required: true, min: 0, max: 10000000 },
     originalPrice: { type: Number, min: 0, max: 10000000, default: null },
     description: { type: String, trim: true, maxlength: 4000, default: '' },
@@ -26,6 +26,7 @@ const productSchema = new mongoose.Schema(
 );
 
 productSchema.index({ isActive: 1, categoryId: 1, sortOrder: 1 });
+productSchema.index({ isNewArrival: 1 });
 
 const Product = mongoose.models.Product || mongoose.model('Product', productSchema);
 

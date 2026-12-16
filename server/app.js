@@ -24,11 +24,11 @@ import { ensureCatalogMigrated } from './catalogMigration.js';
 import { parseDateRange } from './dateRange.js';
 import { parseProductImageDataUrl } from './productImage.js';
 import {
+  belongsToCatalog,
   catalogSources,
   filterNewArrivals,
   mergeCategoryCatalog,
   mergeProductCatalog,
-  staticProductsById,
 } from './catalog.js';
 import ContactEnquiry from './models/ContactEnquiry.js';
 import Customer from './models/Customer.js';
@@ -162,7 +162,50 @@ app.get('/api/products', ensureCatalogDatabase, async (request, response) => {
     return response.status(400).json({ error: 'Minimum price cannot exceed maximum price.' });
   }
 
-  const storedProducts = await Product.find().lean();
+  const storedProducts = newArrivals === 'true'
+    ? await Product.aggregate([
+        { $match: { isNewArrival: true } },
+        {
+          $project: {
+            _id: 0,
+            id: 1,
+            name: 1,
+            category: 1,
+            categoryId: 1,
+            catalog: 1,
+            price: 1,
+            originalPrice: 1,
+            description: 1,
+            image: {
+              $cond: [
+                { $eq: [{ $substrBytes: [{ $ifNull: ['$image', ''] }, 0, 5] }, 'data:'] },
+                {
+                  $concat: [
+                    '/api/products/',
+                    '$id',
+                    '/image?v=',
+                    { $toString: { $toLong: { $ifNull: ['$updatedAt', '$createdAt'] } } },
+                  ],
+                },
+                { $ifNull: ['$image', ''] },
+              ],
+            },
+            images: 1,
+            sku: 1,
+            stock: 1,
+            lowStockThreshold: 1,
+            trackInventory: 1,
+            isInStock: 1,
+            isActive: 1,
+            isBestSeller: 1,
+            isNewArrival: 1,
+            sortOrder: 1,
+            createdAt: 1,
+            updatedAt: 1,
+          },
+        },
+      ])
+    : await Product.find().lean();
   const catalogProducts = mergeProductCatalog(storedProducts);
   const eligibleProducts = newArrivals === 'true' ? filterNewArrivals(catalogProducts) : catalogProducts;
   const sourceIds = catalog === 'all'
@@ -170,9 +213,7 @@ app.get('/api/products', ensureCatalogDatabase, async (request, response) => {
     : new Set(catalogSources[catalog].map((product) => product.id));
   const term = search.trim().toLowerCase();
   const products = eligibleProducts.filter((product) => {
-    const matchesCatalog = !sourceIds
-      || sourceIds.has(product.id)
-      || (!staticProductsById.has(product.id) && product.catalog === catalog);
+    const matchesCatalog = !sourceIds || belongsToCatalog(product, catalog, sourceIds);
     const matchesSearch = !term
       || `${product.name} ${product.category} ${product.description ?? ''} ${product.badge ?? ''}`
         .toLowerCase()

@@ -49,7 +49,7 @@ const navLinks = [
   { label: 'Home', href: '#home' },
   { label: 'Categories', href: '/categories' },
   { label: 'New Arrivals', href: '/new-arrivals' },
-  { label: 'Relationship', href: '/personalized?category=couple-gifts' },
+  { label: 'Relationship', href: '/personalized#personalized-products' },
   { label: 'Farewell Gifts', href: '/categories?category=farewell-gifts#gift-categories' },
   { label: 'Hampers', href: '/categories?category=hampers#gift-categories' },
   { label: 'Return Gifts', href: '/categories?category=return-gifts#gift-categories' },
@@ -761,7 +761,7 @@ function PremiumGiftFinder({ products, onAddToBag, onViewProduct }) {
 
 function ShopByBudget({ selectedBudgetRange, onSelectBudget }) {
   return (
-    <div className="mx-auto mt-12 max-w-4xl sm:mt-16">
+    <div className="mx-auto max-w-4xl">
       <div className="text-center">
         <h3 className="mt-2 font-display text-2xl text-[#183B56] sm:text-3xl">Shop by Budget</h3>
       </div>
@@ -778,7 +778,7 @@ function ShopByBudget({ selectedBudgetRange, onSelectBudget }) {
               onClick={() => onSelectBudget(range)}
               className="group flex flex-col items-center text-center"
             >
-              <span className={`flex aspect-square w-full max-w-[174px] flex-col items-center justify-center rounded-full border-[5px] border-white bg-gradient-to-br from-[#183B56] via-[#21658A] to-[#87CEEB] px-2 text-white shadow-[0_14px_34px_rgba(24,59,86,0.2)] ring-1 ring-[#87CEEB]/40 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_20px_40px_rgba(24,59,86,0.28)] group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-[#D6B77A] sm:border-[7px] ${isSelected ? 'scale-105 ring-4 ring-[#D6B77A]' : ''}`}>
+              <span className={`flex aspect-square w-full max-w-[174px] flex-col items-center justify-center rounded-[20px] border-[5px] border-white bg-gradient-to-br from-[#183B56] via-[#21658A] to-[#87CEEB] px-2 text-white shadow-[0_14px_34px_rgba(24,59,86,0.2)] ring-1 ring-[#87CEEB]/40 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_20px_40px_rgba(24,59,86,0.28)] group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-[#D6B77A] sm:border-[7px] ${isSelected ? 'scale-105 ring-4 ring-[#D6B77A]' : ''}`}>
                 <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#DDF5FF] sm:text-xs">
                   {range.amount ? 'Under' : 'Budget'}
                 </span>
@@ -926,8 +926,8 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
                     aria-pressed={selectedCategory === category.id}
                     className={`group min-w-[82px] shrink-0 text-center transition sm:min-w-[136px] ${selectedCategory === category.id ? 'opacity-100' : 'opacity-95'}`}
                   >
-                    <span className={`mx-auto mb-0 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full transition group-hover:scale-[1.02] sm:mb-2 sm:h-32 sm:w-32 ${selectedCategory === category.id ? 'ring-4 ring-[#183B56]/10' : ''}`}>
-                      <img src={category.image || '/gift-box-3d.png'} alt="" className="h-full w-full object-cover" />
+                    <span className={`mx-auto mb-0 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#EAF0F4] transition group-hover:scale-[1.02] sm:mb-2 sm:h-32 sm:w-32 ${selectedCategory === category.id ? 'ring-4 ring-[#183B56]/10' : ''}`}>
+                      {category.image && <img src={category.image} alt="" className="h-full w-full object-cover" />}
                     </span>
                     <span className="block text-center text-[12px] font-medium leading-tight text-[#183B56] sm:text-[14px]">
                       {featuredCategoryLabels[category.id] ?? category.title}
@@ -935,8 +935,8 @@ function FeaturedCategoriesCarousel({ categories, selectedCategory, onSelectCate
                   </button>
                 ) : (
                   <div key={category.id} className="min-w-[82px] shrink-0 text-center opacity-95 sm:min-w-[136px]">
-                    <span className="mx-auto mb-0 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full sm:mb-2 sm:h-32 sm:w-32">
-                      <img src={category.image || '/gift-box-3d.png'} alt="" className="h-full w-full object-cover" />
+                    <span className="mx-auto mb-0 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#EAF0F4] sm:mb-2 sm:h-32 sm:w-32">
+                      {category.image && <img src={category.image} alt="" className="h-full w-full object-cover" />}
                     </span>
                     <span className="block text-center text-[12px] font-medium leading-tight text-[#183B56] sm:text-[14px]">
                       {featuredCategoryLabels[category.id] ?? category.title}
@@ -1145,9 +1145,13 @@ function HomePage() {
   const sparkleParallaxY = useTransform(smoothGiftPointerY, [-1, 1], [-7, 7]);
   const [cartItems, setCartItems] = useState([]);
   const [publicStoreSettings, setPublicStoreSettings] = useState(null);
-  const [storeCategories, setStoreCategories] = useState(giftCategories);
+  const [storeCategories, setStoreCategories] = useState(
+    () => giftCategories.map((category) => ({ ...category, image: '' })),
+  );
   const [liveCollectionProducts, setLiveCollectionProducts] = useState(ourCollectionProducts);
   const [liveNewArrivals, setLiveNewArrivals] = useState([]);
+  const [isNewArrivalsLoading, setIsNewArrivalsLoading] = useState(false);
+  const [newArrivalsError, setNewArrivalsError] = useState('');
   const [wishlistIds, setWishlistIds] = useState(['photo-frame', 'teddy-bear']);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedBudgetRange, setSelectedBudgetRange] = useState(null);
@@ -1201,13 +1205,15 @@ function HomePage() {
     const controller = new AbortController();
     let active = true;
     let categoryRequestVersion = 0;
+    const needsHomeCatalog = location.pathname === '/' || location.pathname === '/categories';
     const loadProducts = async () => {
       try {
         const response = await fetch('/api/products?catalog=collections', { signal: controller.signal });
         if (!response.ok) throw new Error('The live product catalog could not be loaded.');
         const result = await response.json();
         if (!Array.isArray(result.items)) throw new Error('The live product catalog response was invalid.');
-        setLiveCollectionProducts(result.items);
+        const collectionProductIds = new Set(ourCollectionProducts.map((product) => product.id));
+        setLiveCollectionProducts(result.items.filter((product) => collectionProductIds.has(product.id)));
       } catch (error) {
         if (error.name === 'AbortError') return;
         console.error('Collection catalog request failed.', error);
@@ -1227,34 +1233,44 @@ function HomePage() {
       }
     };
     const loadNewArrivals = async () => {
+      setIsNewArrivalsLoading(true);
+      setNewArrivalsError('');
       try {
-        const response = await fetch('/api/products?catalog=collections&newArrivals=true&sort=newest', {
+        const response = await fetch('/api/products?catalog=all&newArrivals=true&sort=newest', {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error('New arrival products could not be loaded.');
         const result = await response.json();
         if (!Array.isArray(result.items)) throw new Error('The new arrivals response was invalid.');
-        setLiveNewArrivals(result.items);
+        if (active) setLiveNewArrivals(result.items);
       } catch (error) {
-        if (error.name === 'AbortError') return;
-        console.error('New arrivals request failed.', error);
+        if (error.name !== 'AbortError' && active) {
+          setNewArrivalsError('New Arrivals could not be loaded. Please refresh to try again.');
+          console.error('New arrivals request failed.', error);
+        }
+      } finally {
+        if (active) setIsNewArrivalsLoading(false);
       }
     };
-    loadProducts();
-    loadCategories();
-    loadNewArrivals();
     const refreshCategories = () => {
       if (document.visibilityState === 'visible') loadCategories();
     };
-    window.addEventListener('focus', refreshCategories);
-    document.addEventListener('visibilitychange', refreshCategories);
+    if (needsHomeCatalog) {
+      loadProducts();
+      loadCategories();
+      window.addEventListener('focus', refreshCategories);
+      document.addEventListener('visibilitychange', refreshCategories);
+    }
+    if (location.pathname === '/new-arrivals') loadNewArrivals();
     return () => {
       active = false;
       controller.abort();
-      window.removeEventListener('focus', refreshCategories);
-      document.removeEventListener('visibilitychange', refreshCategories);
+      if (needsHomeCatalog) {
+        window.removeEventListener('focus', refreshCategories);
+        document.removeEventListener('visibilitychange', refreshCategories);
+      }
     };
-  }, []);
+  }, [location.pathname]);
 
   const handleGiftPointerMove = (event) => {
     if (event.pointerType === 'touch' || prefersReducedMotion) return;
@@ -1388,6 +1404,7 @@ function HomePage() {
         onSetWishlistOpen={setWishlistOpen}
         onToggleWishlist={toggleWishlist}
         onAddToBag={handleAddToBag}
+        onBuyNow={handleBuyNow}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
         onCheckout={() => {
@@ -1412,9 +1429,11 @@ function HomePage() {
               onClick={() => document.getElementById(
                 location.pathname === '/new-arrivals'
                   ? 'new-arrivals-products'
-                  : location.pathname.startsWith('/personalized')
-                    ? 'personalized-products'
-                    : 'featured-products',
+                  : location.pathname.startsWith('/relationship/')
+                    ? 'relationship-gifts'
+                    : location.pathname.startsWith('/personalized')
+                      ? 'personalized-products'
+                      : 'featured-products',
               )?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
               className="shrink-0 rounded-full border border-white/40 bg-white/10 px-2.5 py-1.5 text-[8px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-white hover:text-[#183B56] sm:px-3 sm:text-[9px] sm:tracking-[0.22em]"
             >
@@ -1506,11 +1525,19 @@ function HomePage() {
         {location.pathname === '/new-arrivals' ? (
           <section id="new-arrivals-products" className="min-h-[65vh] bg-white py-10 sm:py-16">
             <div className="mx-auto max-w-7xl px-4 lg:px-8">
-              <h1 className="mb-7 font-display text-[clamp(2rem,7vw,3rem)] leading-tight text-[#183B56]">
-                New Arrivals
-              </h1>
+              <div className="mb-8 text-center">
+                <h1 className="font-display text-[clamp(2rem,7vw,3rem)] leading-tight text-[#183B56]">
+                  New Arrivals
+                </h1>
+                <div aria-hidden="true" className="relative mx-auto mt-3 flex w-28 items-center justify-center">
+                  <span className="absolute inset-x-0 top-1/2 h-px bg-[#F0D9DE]" />
+                  <span className="relative bg-white px-2 text-[#D98296]">
+                    <Heart size={16} strokeWidth={1.8} fill="#F9DDE4" />
+                  </span>
+                </div>
+              </div>
               {liveNewArrivals.length > 0 ? (
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
                   {liveNewArrivals.map((product, index) => (
                     <ProductCard
                       key={product.id}
@@ -1518,20 +1545,30 @@ function HomePage() {
                       isWishlisted={wishlistIds.includes(product.id)}
                       onToggleWishlist={toggleWishlist}
                       onAddToBag={handleAddToBag}
+                      onViewProduct={handlePersonalizeProduct}
                       animationDelay={index * 0.06}
+                      variant="catalog"
                     />
                   ))}
                 </div>
+              ) : isNewArrivalsLoading ? (
+                <p role="status" className="rounded-2xl border border-dashed border-[#D9E7EF] bg-[#F8FBFF] px-5 py-8 text-center text-sm text-[#667B88]">
+                  Loading New Arrivals…
+                </p>
+              ) : newArrivalsError ? (
+                <p role="alert" className="rounded-2xl border border-dashed border-[#D9E7EF] bg-[#F8FBFF] px-5 py-8 text-center text-sm text-[#667B88]">
+                  {newArrivalsError}
+                </p>
               ) : (
                 <p className="rounded-2xl border border-dashed border-[#D9E7EF] bg-[#F8FBFF] px-5 py-8 text-center text-sm text-[#667B88]">
-                  New gifts added to Collection products will appear here.
+                  New gifts added as New Arrivals will appear here.
                 </p>
               )}
             </div>
           </section>
         ) : location.pathname === '/contact' ? (
           <ContactPage />
-        ) : location.pathname.startsWith('/personalized') ? (
+        ) : location.pathname.startsWith('/personalized') || location.pathname.startsWith('/relationship/') ? (
           <PersonalizedGiftsContent
             onAddToBag={handleAddToBag}
             onBuyNow={handleBuyNow}
@@ -1540,7 +1577,7 @@ function HomePage() {
           />
         ) : (
           <>
-        <section id="categories" className="bg-white py-1 sm:py-2">
+        <section id="categories" className="bg-white pb-1 pt-0 sm:pb-2">
           <FeaturedCategoriesCarousel
             categories={storeCategories}
             selectedCategory={selectedCategory}
@@ -1571,9 +1608,16 @@ function HomePage() {
           />
         </section>
 
-        <section id="featured-products" className="bg-[#F8FBFF] pb-10 pt-16 sm:pb-20 sm:pt-24 lg:pb-24 lg:pt-28">
+        <section id="featured-products" className="bg-[#F8FBFF] pb-10 pt-6 sm:pb-20 sm:pt-8 lg:pb-24 lg:pt-10">
           <div className="mx-auto max-w-7xl px-4 lg:px-8">
-            <div className="mb-8 text-center sm:mb-12">
+            <ShopByBudget
+              selectedBudgetRange={selectedBudgetRange}
+              onSelectBudget={(range) => {
+                setSelectedCategory('All');
+                setSelectedBudgetRange(range);
+              }}
+            />
+            <div className="mt-10 mb-8 text-center sm:mt-14 sm:mb-12">
               <h2 className="font-display text-[clamp(2rem,8vw,3rem)] leading-tight text-[#183B56]">
                   {selectedBudgetRange
                     ? selectedBudgetRange.amount
@@ -1623,17 +1667,6 @@ function HomePage() {
               products={products}
               onAddToBag={handleAddToBag}
               onViewProduct={setSelectedProduct}
-            />
-            <ShopByBudget
-              selectedBudgetRange={selectedBudgetRange}
-              onSelectBudget={(range) => {
-                setSelectedCategory('All');
-                setSelectedBudgetRange(range);
-                document.getElementById('featured-products')?.scrollIntoView({
-                  behavior: prefersReducedMotion ? 'auto' : 'smooth',
-                  block: 'start',
-                });
-              }}
             />
             <div className="mx-auto mt-8 grid max-w-6xl grid-cols-1 gap-4 sm:mt-10 lg:grid-cols-2 lg:gap-6">
               {[
@@ -1871,7 +1904,16 @@ function HomePage() {
         onAddToBag={handleAddToBag}
         onPersonalize={handlePersonalizeProduct}
       />
-      <QuickViewModal product={selectedProduct} onClose={() => setSelectedProduct(null)} onAddToBag={handleAddToBag} />
+      <QuickViewModal
+        product={selectedProduct}
+        onClose={() => setSelectedProduct(null)}
+        onAddToBag={handleAddToBag}
+        onCustomizeProduct={(customProduct) => {
+          setSelectedProduct(null);
+          navigate(`/personalized/${customProduct.id}`);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
       <PersonalizeModal
         isOpen={customiseOpen}
         nameInput={designName}

@@ -14,6 +14,7 @@ function StorefrontRoutes() {
   const isAdminRoute = pathname === '/admin26' || pathname === '/admin26/';
   const isAdminPreviewRoute = import.meta.env.DEV && pathname === '/admin26/preview';
   const isPersonalizedRoute = pathname === '/personalized' || pathname.startsWith('/personalized/');
+  const isRelationshipRoute = pathname.startsWith('/relationship/');
   const isReviewRoute = pathname === '/write-review';
   const showIntro = pathname !== '/contact' && pathname !== '/checkout';
   const showStorefront = pathname === '/'
@@ -21,7 +22,8 @@ function StorefrontRoutes() {
     || pathname === '/new-arrivals'
     || pathname === '/contact'
     || pathname === '/checkout'
-    || isPersonalizedRoute;
+    || isPersonalizedRoute
+    || isRelationshipRoute;
 
   if (isAdminPreviewRoute) {
     return (

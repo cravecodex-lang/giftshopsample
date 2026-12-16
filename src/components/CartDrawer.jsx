@@ -52,6 +52,7 @@ const CartDrawer = ({ isOpen, items, onClose, onUpdateQuantity, onRemoveItem, on
                       <p className="mt-1 text-xs text-[#6a8194]">₹{item.price.toLocaleString('en-IN')} each</p>
                       {item.personalization && (
                         <div className="mt-2 space-y-1 text-[11px] leading-4 text-[#5d7383]">
+                          {item.personalization.size && <p>Size: {item.personalization.size}</p>}
                           {item.personalization.name && <p>Personalized for: {item.personalization.name}</p>}
                           {item.personalization.message && <p>Message: {item.personalization.message}</p>}
                           {item.personalization.giftWrap && <p>Gift wrap: Yes (+ ₹30.00)</p>}

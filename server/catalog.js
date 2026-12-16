@@ -1,27 +1,36 @@
 import { products as featuredProducts } from '../src/data/mockData.js';
 import { ourCollectionProducts } from '../src/data/ourCollectionProducts.js';
+import { categoryOnlyProducts } from '../src/data/categoryOnlyProducts.js';
 import { personalizedProducts } from '../src/data/personalizedData.js';
 import { bestSellingProducts } from '../src/data/bestSellingProducts.js';
 import { giftCategories } from '../src/data/giftCategories.js';
 
 const defaultProductImage = '/gift-box-3d.png';
+const excludedNewArrivalProductIds = new Set([
+  'photo-clock-c25cfdc9',
+  'eye-portrait-silver-pendant-duo-98d49627',
+  'acrylic-print-mockup-767c91f6',
+  'acrylic-print-mockup-370dac0c',
+  'photo-frame',
+]);
 
 export const catalogSources = {
   featured: featuredProducts,
   collections: ourCollectionProducts,
   personalized: personalizedProducts,
   bestSellers: bestSellingProducts,
+  newArrivals: [],
 };
 
 export const staticProducts = [...new Map(
-  Object.values(catalogSources).flat().map((product) => [product.id, product]),
+  [...Object.values(catalogSources).flat(), ...categoryOnlyProducts].map((product) => [product.id, product]),
 ).values()];
 
 export const staticProductsById = new Map(staticProducts.map((product) => [product.id, product]));
 export const staticCategoriesById = new Map(giftCategories.map((category) => [category.id, category]));
 
-export function prepareNewCollectionProduct(product) {
-  return { ...product, catalog: 'collections', isNewArrival: true };
+export function prepareNewArrivalProduct(product) {
+  return { ...product, catalog: 'newArrivals', isNewArrival: true };
 }
 
 function withProductDefaults(product) {
@@ -39,7 +48,14 @@ function withProductDefaults(product) {
 }
 
 export function filterNewArrivals(products) {
-  return products.filter((product) => product.isNewArrival === true);
+  return products.filter((product) => (
+    product.isNewArrival === true && !excludedNewArrivalProductIds.has(product.id)
+  ));
+}
+
+export function belongsToCatalog(product, catalog, sourceIds) {
+  return sourceIds.has(product.id)
+    || (catalog !== 'collections' && !staticProductsById.has(product.id) && product.catalog === catalog);
 }
 
 export function mergeProductCatalog(storedProducts, { includeInactive = false } = {}) {

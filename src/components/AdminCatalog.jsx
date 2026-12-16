@@ -171,7 +171,7 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
       categoryId: String(formData.get('categoryId') || '').trim(),
       catalog: editingProduct?.id
         ? String(formData.get('catalog') || editingProduct.catalog || 'collections')
-        : 'collections',
+        : 'newArrivals',
       isNewArrival: editingProduct?.id ? formData.get('isNewArrival') === 'on' : true,
       isBestSeller: formData.get('isBestSeller') === 'on',
       price: Number(formData.get('price')),
@@ -202,7 +202,7 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
       setUploadedImage(null);
       setNotice(isEditingProduct
         ? 'Product changes saved.'
-        : 'Product added to Collection products and New Arrivals.');
+        : 'Product added to New Arrivals.');
     } catch (requestError) {
       console.error('Product could not be saved.', requestError);
       setError(requestError.message || 'Could not save product.');
@@ -308,7 +308,7 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                 ? 'Organize the categories shown in your catalog.'
                 : section === 'new-arrivals'
                   ? 'Review and edit products featured in the New Arrivals section.'
-                  : 'New products are saved to Collection products and automatically featured in New Arrivals.'}
+                  : 'Our Collections stays at its original 12 products. New products are added to New Arrivals.'}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -437,6 +437,7 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                   Store section
                   <select name="catalog" defaultValue={editingProduct.catalog || 'collections'} className={fieldClass}>
                     <option value="collections">Collections</option>
+                    <option value="newArrivals">New Arrivals</option>
                     <option value="featured">Featured gifts</option>
                     <option value="personalized">Personalized gifts</option>
                   </select>
@@ -475,7 +476,7 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-[#29465C]">Product image</p>
                   <p className="mt-1 text-xs text-[#718293]">
-                    JPG, PNG, or WebP up to 1 MB. It will be saved with this product and shown in Collections and New Arrivals.
+                    JPG, PNG, or WebP up to 1 MB. It will be saved with this product and used wherever the product is shown.
                   </p>
                   {uploadedImage && <p className="mt-1 truncate text-xs text-[#20837D]">{uploadedImage.name}</p>}
                   {!uploadedImage && !editingProduct?.image && (
@@ -605,7 +606,7 @@ function AdminCatalog({ section, admin, onLogout, preview = false }) {
                 {!isLoading && visibleProducts.length === 0 && (
                   <tr><td colSpan="5" className="px-4 py-12 text-center text-sm text-[#8795A0]">
                     {section === 'new-arrivals'
-                      ? 'No New Arrivals yet. Add a product from Collection products to feature it here.'
+                      ? 'No New Arrivals yet. Add a product to feature it here.'
                       : 'No products match this search.'}
                   </td></tr>
                 )}
