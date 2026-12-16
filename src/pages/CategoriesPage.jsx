@@ -51,32 +51,35 @@ const returnGiftOccasions = [
 
 const categoryImageCards = [
   {
-    id: 'crystal-keepsake-lamp',
-    title: 'Personalized Crystal Baby Keepsake Lamp',
-    displayTitle: '3D Crystal Ball',
-    subtitle: 'A soft glow for a precious memory.',
-    image: '/Personalized%20Crystal%20Baby%20Keepsake%20Lamp.png',
-    productIds: ['ultrasound-amber-crystal-globe'],
-  },
-  {
-    id: 'crystal-keychain',
-    title: '3D Crystal Keychain',
-    displayTitle: '3D Crystal Keychain',
-    subtitle: 'A crystal keychain for a favourite photo.',
-    image: '/Zip%20file/Zip%20file/Crystal%20Portrait%20Keychain%20on%20Glossy%20Black.webp',
-    productIds: ['cube-crystal-keychain', 'heart-crystal-keychain', 'round-crystal-keychain'],
-  },
-  {
     id: '3d-crystal',
-    title: '3D Crystal',
-    displayTitle: '3D Crystal',
+    title: '3D Crystals',
+    displayTitle: '3D Crystals',
     subtitle: 'A crystal keepsake made with your favourite photo.',
-    image: '/Zip%20file/Zip%20file/Crystal%20Engraved%20Couple%20Portrait.webp',
+    image: '/3d-crystals-category-v2.png?v=2',
     productIds: [
       'single-head-3d-crystal-5cm',
       'double-head-3d-crystal-5cm',
       'double-head-3d-crystal-6x4x4cm',
       'double-head-3d-crystal-8x5x5cm',
+      '3d-vertical-single-head-crystal',
+      '3d-crystal-single-full',
+      'pen-holder-crystal',
+      'double-head-side-cut-crystal',
+      'small-apple-crystal',
+      'slim-apple-shape-crystal',
+      'frame-crystal',
+      'side-heart-crystal',
+      'straight-heart-crystal',
+      'double-heart-crystal',
+      'paper-weight-crystal',
+      'rotating-light-base-multicolour',
+      'ultrasound-amber-crystal-globe',
+      'yazhinis-ultrasound-crystal-ball',
+      'engraved-indian-portrait-crystal-ball',
+      'glowing-crystal-couple-portrait-keepsake',
+      'cube-crystal-keychain',
+      'heart-crystal-keychain',
+      'round-crystal-keychain',
     ],
   },
   {
@@ -85,7 +88,7 @@ const categoryImageCards = [
     displayTitle: 'Wood Engravings',
     subtitle: 'Personalised wooden keepsakes, supplied with a stand.',
     image: '/Zip%20file/Zip%20file/Heart-Shaped%20Family%20Keepsake%20Plaque.webp',
-    productIds: ['wood-heart-family-plaque', 'wood-together-forever-plaque'],
+    productIds: ['personalized-wooden-portrait-plaque', 'wood-heart-family-plaque', 'wood-together-forever-plaque'],
   },
   {
     id: '3d-model-pen-stand',
@@ -413,7 +416,6 @@ function CategoriesPage({
   const categoryProducts = useMemo(() => {
     const allowedIds = selectedCategory?.productIds ?? [];
     const matches = catalogProducts.filter((product) => {
-      if (selectedCategoryId === 'crystal-keepsake-lamp' && product.id === 'personalized-crystal-lamp') return false;
       if (selectedProductCategory?.id === 'mugs' && product.id === 'personalized-photo-mug') return false;
       const matchesCategory = selectedCategoryId === 'anniversary'
         ? allowedIds.includes(product.id)
@@ -430,11 +432,6 @@ function CategoriesPage({
     return matches.sort((first, second) => {
       if (selectedCategoryId === '3d-crystal') {
         return allowedIds.indexOf(first.id) - allowedIds.indexOf(second.id);
-      }
-
-      if (selectedCategoryId === 'crystal-keepsake-lamp') {
-        return first.price - second.price
-          || sourceOrder.get(first.id) - sourceOrder.get(second.id);
       }
 
       const getPopularity = (product) => {
