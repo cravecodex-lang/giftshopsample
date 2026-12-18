@@ -180,3 +180,110 @@ textarea:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+.trending-gifts-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 60px) / 4);
+  grid-auto-rows: 1fr;
+  gap: 20px;
+  overflow-x: auto;
+  padding: 4px 0 8px;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.trending-gifts-track::-webkit-scrollbar {
+  display: none;
+}
+
+.trending-gifts-track > article {
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.trending-gifts-track > article > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.trending-gifts-track > article > div > button:last-child {
+  margin-top: auto !important;
+}
+
+.trending-natural-leaf-image {
+  padding: 12px;
+  background: linear-gradient(135deg, #eef5f8, #ffffff);
+}
+
+.wooden-calendar-card-image {
+  box-sizing: border-box;
+  padding: 10px;
+  background: #ffffff;
+}
+
+.trending-gifts-track > article label {
+  display: none;
+}
+
+.trending-gifts-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 10;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dce9f5;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #153b60;
+  box-shadow: 0 10px 28px rgba(21, 59, 96, 0.14);
+  font-size: 2rem;
+  line-height: 1;
+  transform: translateY(-50%);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.trending-gifts-arrow:hover {
+  background: #153b60;
+  color: #ffffff;
+}
+
+.trending-gifts-arrow--left {
+  left: -18px;
+}
+
+.trending-gifts-arrow--right {
+  right: -18px;
+}
+
+@media (max-width: 1023px) {
+  .trending-gifts-track {
+    grid-auto-columns: calc((100% - 20px) / 2);
+  }
+
+  .trending-gifts-arrow--left {
+    left: -8px;
+  }
+
+  .trending-gifts-arrow--right {
+    right: -8px;
+  }
+}
+
+@media (max-width: 639px) {
+  .trending-gifts-track {
+    grid-auto-columns: 88%;
+  }
+
+  .trending-gifts-arrow {
+    display: none;
+  }
+}

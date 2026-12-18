@@ -22,6 +22,10 @@ export function normalizeCustomerEmail(email) {
   return email.trim().toLowerCase();
 }
 
+function normalizeAccountType(value) {
+  return value === 'wholesale' ? 'wholesale' : 'retailer';
+}
+
 function getSessionToken(request) {
   const cookieHeader = request.headers.cookie || '';
   const sessionCookie = cookieHeader.split(';').map((cookie) => cookie.trim())
@@ -76,14 +80,15 @@ function publicCustomer(customerLogin) {
     id: String(customerLogin._id),
     name: customerLogin.name,
     email: customerLogin.email,
+    accountType: customerLogin.accountType || 'retailer',
   };
 }
 
-async function syncCustomerRecord(email, name) {
+async function syncCustomerRecord(email, name, accountType = 'retailer') {
   await Customer.findOneAndUpdate(
     { email },
     {
-      $set: { name, hasAccount: true },
+      $set: { name, accountType, hasAccount: true },
       $setOnInsert: { phone: '', orderCount: 0, lifetimeValue: 0 },
     },
     { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
@@ -125,6 +130,7 @@ router.post('/google', async (request, response) => {
   }
 
   const credential = request.body?.credential;
+  const accountType = normalizeAccountType(request.body?.accountType);
   if (typeof credential !== 'string' || credential.length < 1 || credential.length > 10000) {
     return response.status(400).json({ error: 'Google did not provide a valid sign-in credential.' });
   }
@@ -169,6 +175,7 @@ router.post('/google', async (request, response) => {
         email,
         name: googleName || email.split('@')[0].slice(0, 100),
         googleId: googleUser.sub,
+        accountType,
         lastLoginAt: new Date(),
       });
       createdCustomerLogin = true;
@@ -190,13 +197,14 @@ router.post('/google', async (request, response) => {
 
   customerLogin.googleId = googleUser.sub;
   customerLogin.name = googleName || customerLogin.name || email.split('@')[0].slice(0, 100);
+  customerLogin.accountType = accountType;
   customerLogin.failedLoginAttempts = 0;
   customerLogin.lockedUntil = null;
   customerLogin.lastLoginAt = new Date();
   await customerLogin.save();
 
   try {
-    await syncCustomerRecord(email, customerLogin.name);
+    await syncCustomerRecord(email, customerLogin.name, accountType);
   } catch (error) {
     if (createdCustomerLogin) await CustomerLogin.deleteOne({ _id: customerLogin._id });
     throw error;
@@ -216,6 +224,7 @@ router.post('/register', async (request, response) => {
   const firstName = typeof body.firstName === 'string' ? body.firstName.trim() : '';
   const lastName = typeof body.lastName === 'string' ? body.lastName.trim() : '';
   const emailInput = typeof body.email === 'string' ? body.email : '';
+  const accountType = normalizeAccountType(body.accountType);
   const password = body.password;
   if (
     firstName.length < 1
@@ -241,6 +250,7 @@ router.post('/register', async (request, response) => {
     customerLogin = await CustomerLogin.create({
       email,
       name,
+      accountType,
       passwordHash: await hashAdminPassword(password),
       lastLoginAt: new Date(),
     });
@@ -252,7 +262,7 @@ router.post('/register', async (request, response) => {
   }
 
   try {
-    await syncCustomerRecord(email, name);
+    await syncCustomerRecord(email, name, accountType);
   } catch (error) {
     await CustomerLogin.deleteOne({ _id: customerLogin._id });
     throw error;
@@ -266,6 +276,7 @@ router.post('/register', async (request, response) => {
 router.post('/login', async (request, response) => {
   const body = request.body;
   const emailInput = typeof body?.email === 'string' ? body.email : '';
+  const accountType = normalizeAccountType(body?.accountType);
   const password = body?.password;
   if (
     !emailInput
@@ -305,7 +316,8 @@ router.post('/login', async (request, response) => {
   customerLogin.failedLoginAttempts = 0;
   customerLogin.lockedUntil = null;
   customerLogin.lastLoginAt = new Date();
-  await syncCustomerRecord(customerLogin.email, customerLogin.name);
+  customerLogin.accountType = accountType;
+  await syncCustomerRecord(customerLogin.email, customerLogin.name, accountType);
   await customerLogin.save();
 
   const token = await createCustomerSession(customerLogin, request);

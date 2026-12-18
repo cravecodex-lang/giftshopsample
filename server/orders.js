@@ -49,6 +49,8 @@ function normalizePersonalization(input, product) {
   const productId = product.id;
   const photoLimits = multiplePhotoLimitsByProductId.get(productId);
   const sizeOptions = Array.isArray(product.sizeOptions) ? product.sizeOptions : [];
+  const lightOptions = Array.isArray(product.lightOptions) ? product.lightOptions : [];
+  const colorOptions = Array.isArray(product.colorOptions) ? product.colorOptions : [];
   if (input === undefined || input === null) {
     if (sizeOptions.length > 0) return { error: 'Choose a size for this product.' };
     if (product.requiresText) return { error: 'Enter the text for this product.' };
@@ -62,8 +64,31 @@ function normalizePersonalization(input, product) {
     const sizeOption = sizeOptions.find((option) => option.label === input.size);
     if (!sizeOption) return { error: 'Choose an available size for this product.' };
     result.size = sizeOption.label;
+    result.sizeOptionLabel = product.sizeOptionLabel || 'Size';
   } else if (input.size !== undefined) {
     return { error: 'Product size selection is invalid.' };
+  }
+  if (lightOptions.length > 0) {
+    const lightOption = lightOptions.find((option) => option.value === input.lightOption);
+    if (!lightOption) return { error: 'Choose whether the lights should be on or off.' };
+    result.lightOption = lightOption.value;
+  } else if (input.lightOption !== undefined) {
+    return { error: 'Product lighting selection is invalid.' };
+  }
+  if (colorOptions.length > 0) {
+    const colorOption = colorOptions.find((option) => option.value === input.color);
+    if (!colorOption) return { error: 'Choose a wallet colour.' };
+    result.color = colorOption.value;
+    if (colorOption.customValue) {
+      if (typeof input.customColor !== 'string' || !input.customColor.trim() || input.customColor.trim().length > 60) {
+        return { error: 'Enter your preferred colour.' };
+      }
+      result.customColor = input.customColor.trim();
+    } else if (input.customColor !== undefined) {
+      return { error: 'Product colour selection is invalid.' };
+    }
+  } else if (input.color !== undefined) {
+    return { error: 'Product colour selection is invalid.' };
   }
   for (const [field, maxLength] of [['name', 100], ['message', 300], ['fontStyle', 60], ['designStyle', 60]]) {
     if (input[field] !== undefined) {

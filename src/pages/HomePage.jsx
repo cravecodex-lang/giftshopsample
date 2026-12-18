@@ -44,15 +44,16 @@ import { ourCollectionProducts } from '../data/ourCollectionProducts';
 import { categoryProductIds, giftCategories } from '../data/giftCategories';
 import { contactConfig, gmailComposeUrl } from '../data/contactConfig';
 import { personalizedProducts } from '../data/personalizedData';
+import { categoryOnlyProducts } from '../data/categoryOnlyProducts';
 
 const navLinks = [
   { label: 'Home', href: '#home' },
   { label: 'Categories', href: '/categories' },
   { label: 'New Arrivals', href: '/new-arrivals' },
   { label: 'Relationship', href: '/personalized#personalized-products' },
-  { label: 'Farewell Gifts', href: '/categories?category=farewell-gifts#gift-categories' },
+  { label: 'Farewell Gifts', href: '/farewell-gifts' },
   { label: 'Hampers', href: '/categories?category=hampers#gift-categories' },
-  { label: 'Return Gifts', href: '/categories?category=return-gifts#gift-categories' },
+  { label: 'Return Gifts', href: '/combos' },
   { label: 'Contact Us', href: '/contact' },
 ];
 
@@ -152,7 +153,7 @@ const heroCategories = [
   { id: 'women', title: 'Women Gifts', subtitle: 'Beautifully thoughtful gifts for her.', image: '/category-women.png', productIds: ['photo-frame', 'flower-bouquet', 'name-gift', 'candle-set', 'luxury-hamper'] },
   { id: 'boys', title: 'Boys Gifts', subtitle: 'Fun surprises for the boys in your life.', image: '/category-boys.png', productIds: ['teddy-bear', 'birthday-box', 'chocolate-box', 'name-gift'] },
   { id: 'kids', title: 'Kids Gifts', subtitle: 'Little gifts for big smiles.', image: '/category-kids.png', productIds: ['teddy-bear', 'birthday-box', 'chocolate-box'] },
-  { id: 'return-gifts', title: 'Return Gifts', subtitle: 'Thank your guests with a lovely keepsake.', image: '/category-return-gifts.png', productIds: ['chocolate-box', 'name-gift', 'candle-set', 'teddy-bear', 'flower-bouquet', 'birthday-box'] },
+  { id: 'return-gifts', title: 'Return Gifts', subtitle: 'Thank your guests with thoughtful return gifts.', image: '/category-return-gifts.png', productIds: ['customised-temperature-bottle', 'combo-steel-bottle-metal-key-pen', 'personalised-vacuum-flask-set', 'customised-phone-stand', 'teddys-combo'] },
   { id: 'hampers', title: 'Hampers', subtitle: 'A little of everything, beautifully packed.', image: '/category-hampers.png', productIds: ['luxury-hamper', 'birthday-box', 'chocolate-box', 'flower-bouquet'] },
 ];
 
@@ -1166,6 +1167,27 @@ function HomePage() {
   const [designMessage, setDesignMessage] = useState('For all the little moments we treasure');
   const [customiseOpen, setCustomiseOpen] = useState(false);
   const [heroOffset, setHeroOffset] = useState({ x: 0, y: 0 });
+  const [trendingFrameSize, setTrendingFrameSize] = useState('');
+  const [trendingUvClockSize, setTrendingUvClockSize] = useState('');
+  const [trendingLeafFrameSize, setTrendingLeafFrameSize] = useState('');
+  const [trendingMoonFrameSize, setTrendingMoonFrameSize] = useState('');
+  const [trendingMdfFrameSize, setTrendingMdfFrameSize] = useState('');
+  const [trendingAcrylicLedSize, setTrendingAcrylicLedSize] = useState('');
+  const [trendingGlitteryHeartSize, setTrendingGlitteryHeartSize] = useState('');
+  const [trendingHeartPlaqueSize, setTrendingHeartPlaqueSize] = useState('');
+  const trendingCarouselRef = useRef(null);
+  const scrollTrendingCarousel = (direction) => {
+    const track = trendingCarouselRef.current;
+    if (!track) return;
+    const card = track.querySelector('article');
+    if (!card) return;
+    const gap = Number.parseFloat(window.getComputedStyle(track).columnGap) || 20;
+    const cardWidth = card.getBoundingClientRect().width;
+    const visibleCards = Math.max(1, Math.round(track.clientWidth / (cardWidth + gap)));
+    const step = visibleCards * (cardWidth + gap) - gap;
+    track.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
   useEffect(() => {
     if (location.pathname === '/' && location.hash === '#new-arrivals') {
       navigate('/new-arrivals', { replace: true });
@@ -1318,6 +1340,16 @@ function HomePage() {
   }, [liveCollectionProducts, searchTerm]);
 
   const cartCount = cartItems.reduce((count, item) => count + item.quantity, 0);
+  const trendingDoubleSideFrame = categoryOnlyProducts.find((product) => product.id === 'trending-double-side-frame');
+  const trendingUvPhotoClock = categoryOnlyProducts.find((product) => product.id === 'trending-uv-photo-clock');
+  const trendingNaturalLeafFrame = categoryOnlyProducts.find((product) => product.id === 'trending-natural-leaf-with-frame');
+  const trendingMoonFrame = categoryOnlyProducts.find((product) => product.id === 'trending-moon-shape-name-frame');
+  const trendingEyePendant = categoryOnlyProducts.find((product) => product.id === 'trending-eye-pendant-double-side');
+  const trendingMdfFrame = categoryOnlyProducts.find((product) => product.id === 'trending-mdf-frame-any-shape');
+  const trendingAcrylicLed = categoryOnlyProducts.find((product) => product.id === 'trending-acrylic-cutout-led');
+  const trendingGlitteryHeartLed = categoryOnlyProducts.find((product) => product.id === 'trending-glittery-heart-led');
+  const trendingHeartPlaque = categoryOnlyProducts.find((product) => product.id === 'trending-heart-shaped-plaque');
+  const trendingWoodenCalendar = categoryOnlyProducts.find((product) => product.id === 'wooden-calendar-engraving');
   const wishlistProducts = wishlistIds
     .map((id) => [...products, ...personalizedProducts, ...collectionProducts, ...liveCollectionProducts, ...bestSellingProducts].find((product) => product.id === id))
     .filter(Boolean);
@@ -1386,7 +1418,7 @@ function HomePage() {
     return <CheckoutPage items={cartItems} onOrderPlaced={() => setCartItems([])} />;
   }
 
-  if (location.pathname === '/categories') {
+  if (location.pathname === '/categories' || location.pathname === '/farewell-gifts' || location.pathname === '/combos' || location.pathname === '/gifts-under-99' || location.pathname === '/gifts-100-to-299' || location.pathname === '/gifts-300-to-599') {
     return (
       <CategoriesPage
         products={products}
@@ -1587,6 +1619,14 @@ function HomePage() {
                 navigate('/categories?category=anniversary#category-gifts');
                 return;
               }
+              if (categoryId === 'farewell-gifts') {
+                navigate('/farewell-gifts');
+                return;
+              }
+              if (categoryId === 'return-gifts') {
+                navigate('/combos');
+                return;
+              }
               setSelectedCategory(categoryId);
               setSelectedBudgetRange(null);
               document.getElementById('featured-products')?.scrollIntoView({
@@ -1610,9 +1650,338 @@ function HomePage() {
 
         <section id="featured-products" className="bg-[#F8FBFF] pb-10 pt-6 sm:pb-20 sm:pt-8 lg:pb-24 lg:pt-10">
           <div className="mx-auto max-w-7xl px-4 lg:px-8">
+            <div className="mb-8 text-center sm:mb-12">
+              <h2 className="font-display text-[clamp(2rem,8vw,3rem)] leading-tight text-[#183B56]">
+                Trending Gifts in 2027
+              </h2>
+            </div>
+            {trendingUvPhotoClock ? (
+              <div className="relative mb-10 sm:mb-14">
+                <button type="button" onClick={() => scrollTrendingCarousel(-1)} aria-label="Previous trending gifts" className="trending-gifts-arrow trending-gifts-arrow--left">‹</button>
+                <div ref={trendingCarouselRef} className="trending-gifts-track">
+                <article className="overflow-hidden rounded-[26px] border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)]">
+                  <button
+                    type="button"
+                    onClick={() => handlePersonalizeProduct(trendingUvPhotoClock)}
+                    className="block w-full overflow-hidden bg-white"
+                    aria-label="View Uv Photo Clock"
+                  >
+                    <img
+                      src={trendingUvPhotoClock.image}
+                      alt="Uv Photo Clock"
+                      className="h-64 w-full object-cover transition duration-500 hover:scale-105 sm:h-72"
+                    />
+                  </button>
+                  <div className="p-4 sm:p-5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]">
+                      {trendingUvPhotoClock.category}
+                    </p>
+                    <h3 className="mt-2 min-h-[3.5rem] font-display text-[1.35rem] leading-tight text-[#153b60]">
+                      {trendingUvPhotoClock.name}
+                    </h3>
+                    <p className="mt-2 w-fit rounded-full border border-[#D4E5F2] bg-[#EDF6FD] px-2 py-0.5 text-xs font-semibold text-[#315D7A]">
+                      UV printed clock
+                    </p>
+                    <p className="mt-3 text-lg font-semibold text-[#153b60]">
+                      From ₹{trendingUvPhotoClock.price.toLocaleString('en-IN')}
+                    </p>
+                    <label className="mt-3 block text-xs font-semibold text-[#315D7A]">
+                      Sizes
+                      <select
+                        value={trendingUvClockSize}
+                        onChange={(event) => setTrendingUvClockSize(event.target.value)}
+                        className="mt-2 min-h-11 w-full rounded-xl border border-[#D9E7EF] bg-white px-3 py-2 text-sm text-[#153b60]"
+                      >
+                        <option value="">Select a size</option>
+                        {trendingUvPhotoClock.sizeOptions.map((option) => (
+                          <option key={option.label} value={option.label}>
+                            {option.label} · ₹{option.price.toLocaleString('en-IN')}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => handlePersonalizeProduct(trendingUvPhotoClock)}
+                      className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#153b60] text-sm font-semibold text-white"
+                    >
+                      Personalize
+                    </button>
+                  </div>
+                </article>
+                {trendingNaturalLeafFrame ? (
+                  <article className="overflow-hidden rounded-[26px] border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)]">
+                    <button
+                      type="button"
+                      onClick={() => handlePersonalizeProduct(trendingNaturalLeafFrame)}
+                      className="trending-natural-leaf-image block w-full overflow-hidden bg-[#f8fbfd]"
+                      aria-label="View Natural Leaf With Frame"
+                    >
+                      <img
+                        src={trendingNaturalLeafFrame.image}
+                        alt="Natural Leaf With Frame"
+                        className="h-64 w-full object-contain transition duration-500 hover:scale-105 sm:h-72"
+                      />
+                    </button>
+                    <div className="p-4 sm:p-5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]">
+                        {trendingNaturalLeafFrame.category}
+                      </p>
+                      <h3 className="mt-2 min-h-[3.5rem] font-display text-[1.35rem] leading-tight text-[#153b60]">
+                        {trendingNaturalLeafFrame.name}
+                      </h3>
+                      <p className="mt-2 w-fit rounded-full border border-[#D4E5F2] bg-[#EDF6FD] px-2 py-0.5 text-xs font-semibold text-[#315D7A]">
+                        Natural leaf · Personalised frame
+                      </p>
+                      <p className="mt-3 text-lg font-semibold text-[#153b60]">
+                        From ₹{trendingNaturalLeafFrame.price.toLocaleString('en-IN')}
+                      </p>
+                      <label className="mt-3 block text-xs font-semibold text-[#315D7A]">
+                        Sizes
+                        <select
+                          value={trendingLeafFrameSize}
+                          onChange={(event) => setTrendingLeafFrameSize(event.target.value)}
+                          className="mt-2 min-h-11 w-full rounded-xl border border-[#D9E7EF] bg-white px-3 py-2 text-sm text-[#153b60]"
+                        >
+                          <option value="">Select a size</option>
+                          {trendingNaturalLeafFrame.sizeOptions.map((option) => (
+                            <option key={option.label} value={option.label}>
+                              {option.label} · ₹{option.price.toLocaleString('en-IN')}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => handlePersonalizeProduct(trendingNaturalLeafFrame)}
+                        className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#153b60] text-sm font-semibold text-white"
+                      >
+                        Personalize
+                      </button>
+                    </div>
+                  </article>
+                ) : null}
+                {trendingMoonFrame ? (
+                  <article className="overflow-hidden rounded-[26px] border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)]">
+                    <button type="button" onClick={() => handlePersonalizeProduct(trendingMoonFrame)} className="block w-full overflow-hidden bg-white" aria-label="View Customised Moon Shape Name Frame">
+                      <img src={trendingMoonFrame.image} alt="Customised Moon Shape Name Frame" className="h-64 w-full object-cover transition duration-500 hover:scale-105 sm:h-72" />
+                    </button>
+                    <div className="p-4 sm:p-5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]">{trendingMoonFrame.category}</p>
+                      <h3 className="mt-2 min-h-[3.5rem] font-display text-[1.35rem] leading-tight text-[#153b60]">{trendingMoonFrame.name}</h3>
+                      <p className="mt-2 w-fit rounded-full border border-[#D4E5F2] bg-[#EDF6FD] px-2 py-0.5 text-xs font-semibold text-[#315D7A]">12 inch LED</p>
+                      <p className="mt-3 text-lg font-semibold text-[#153b60]">₹1,100</p>
+                      <label className="mt-3 block text-xs font-semibold text-[#315D7A]">
+                        Sizes
+                        <select value={trendingMoonFrameSize} onChange={(event) => setTrendingMoonFrameSize(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#D9E7EF] bg-white px-3 py-2 text-sm text-[#153b60]">
+                          <option value="">Select a size</option>
+                          {trendingMoonFrame.sizeOptions.map((option) => (
+                            <option key={option.label} value={option.label}>{option.label} · ₹{option.price.toLocaleString('en-IN')}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <button type="button" onClick={() => handlePersonalizeProduct(trendingMoonFrame)} className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#153b60] text-sm font-semibold text-white">
+                        Personalize
+                      </button>
+                    </div>
+                  </article>
+                ) : null}
+                {trendingEyePendant ? (
+                  <article className="overflow-hidden rounded-[26px] border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)]">
+                    <button type="button" onClick={() => handlePersonalizeProduct(trendingEyePendant)} className="block w-full overflow-hidden bg-white" aria-label="View Eye Pendant Double Side">
+                      <img src={trendingEyePendant.image} alt="Eye Pendant Double Side" className="h-64 w-full object-cover transition duration-500 hover:scale-105 sm:h-72" />
+                    </button>
+                    <div className="p-4 sm:p-5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]">{trendingEyePendant.category}</p>
+                      <h3 className="mt-2 min-h-[3.5rem] font-display text-[1.35rem] leading-tight text-[#153b60]">{trendingEyePendant.name}</h3>
+                      <p className="mt-2 w-fit rounded-full border border-[#D4E5F2] bg-[#EDF6FD] px-2 py-0.5 text-xs font-semibold text-[#315D7A]">Double-side pendant</p>
+                      <p className="mt-3 text-lg font-semibold text-[#153b60]">₹350</p>
+                      <button type="button" onClick={() => handlePersonalizeProduct(trendingEyePendant)} className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#153b60] text-sm font-semibold text-white">
+                        Personalize
+                      </button>
+                    </div>
+                  </article>
+                ) : null}
+                {trendingMdfFrame ? (
+                  <article className="overflow-hidden rounded-[26px] border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)]">
+                    <button type="button" onClick={() => handlePersonalizeProduct(trendingMdfFrame)} className="block w-full overflow-hidden bg-white" aria-label="View MDF Frame Any Shape">
+                      <img src={trendingMdfFrame.image} alt="MDF Frame Any Shape" className="h-64 w-full object-cover transition duration-500 hover:scale-105 sm:h-72" />
+                    </button>
+                    <div className="p-4 sm:p-5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]">{trendingMdfFrame.category}</p>
+                      <h3 className="mt-2 min-h-[3.5rem] font-display text-[1.35rem] leading-tight text-[#153b60]">{trendingMdfFrame.name}</h3>
+                      <p className="mt-3 text-lg font-semibold text-[#153b60]">From ₹1,100</p>
+                      <label className="mt-3 block text-xs font-semibold text-[#315D7A]">
+                        Sizes
+                        <select value={trendingMdfFrameSize} onChange={(event) => setTrendingMdfFrameSize(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#D9E7EF] bg-white px-3 py-2 text-sm text-[#153b60]">
+                          <option value="">Select a size</option>
+                          {trendingMdfFrame.sizeOptions.map((option) => (
+                            <option key={option.label} value={option.label}>{option.label} · ₹{option.price.toLocaleString('en-IN')}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <button type="button" onClick={() => handlePersonalizeProduct(trendingMdfFrame)} className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#153b60] text-sm font-semibold text-white">
+                        Personalize
+                      </button>
+                    </div>
+                  </article>
+                ) : null}
+                {trendingAcrylicLed ? (
+                  <article className="overflow-hidden rounded-[26px] border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)]">
+                    <button type="button" onClick={() => handlePersonalizeProduct(trendingAcrylicLed)} className="block w-full overflow-hidden bg-white" aria-label="View Acrylic Cutout LED">
+                      <img src={trendingAcrylicLed.image} alt="Acrylic Cutout LED" className="h-64 w-full object-cover transition duration-500 hover:scale-105 sm:h-72" />
+                    </button>
+                    <div className="p-4 sm:p-5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]">{trendingAcrylicLed.category}</p>
+                      <h3 className="mt-2 min-h-[3.5rem] font-display text-[1.35rem] leading-tight text-[#153b60]">{trendingAcrylicLed.name}</h3>
+                      <p className="mt-3 text-lg font-semibold text-[#153b60]">From ₹1,500</p>
+                      <label className="mt-3 block text-xs font-semibold text-[#315D7A]">
+                        Sizes
+                        <select value={trendingAcrylicLedSize} onChange={(event) => setTrendingAcrylicLedSize(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#D9E7EF] bg-white px-3 py-2 text-sm text-[#153b60]">
+                          <option value="">Select a size</option>
+                          {trendingAcrylicLed.sizeOptions.map((option) => (
+                            <option key={option.label} value={option.label}>{option.label} · ₹{option.price.toLocaleString('en-IN')}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <button type="button" onClick={() => handlePersonalizeProduct(trendingAcrylicLed)} className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#153b60] text-sm font-semibold text-white">
+                        Personalize
+                      </button>
+                    </div>
+                  </article>
+                ) : null}
+                {trendingGlitteryHeartLed ? (
+                  <article className="overflow-hidden rounded-[26px] border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)]">
+                    <button type="button" onClick={() => handlePersonalizeProduct(trendingGlitteryHeartLed)} className="block w-full overflow-hidden bg-white" aria-label="View Customised Glittery Heart LED">
+                      <img src={trendingGlitteryHeartLed.image} alt="Customised Glittery Heart LED" className="h-64 w-full object-cover transition duration-500 hover:scale-105 sm:h-72" />
+                    </button>
+                    <div className="p-4 sm:p-5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]">{trendingGlitteryHeartLed.category}</p>
+                      <h3 className="mt-2 min-h-[3.5rem] font-display text-[1.35rem] leading-tight text-[#153b60]">{trendingGlitteryHeartLed.name}</h3>
+                      <p className="mt-3 text-lg font-semibold text-[#153b60]">₹1,100</p>
+                      <button type="button" onClick={() => handlePersonalizeProduct(trendingGlitteryHeartLed)} className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#153b60] text-sm font-semibold text-white">
+                        Personalize
+                      </button>
+                    </div>
+                  </article>
+                ) : null}
+                {trendingWoodenCalendar ? (
+                  <article className="overflow-hidden rounded-[26px] border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)]">
+                    <button
+                      type="button"
+                      onClick={() => handlePersonalizeProduct(trendingWoodenCalendar)}
+                      className="block w-full overflow-hidden bg-white"
+                      aria-label="View Wooden Calendar Engraving"
+                    >
+                      <img
+                        src={trendingWoodenCalendar.image}
+                        alt="Wooden Calendar Engraving"
+                        className="wooden-calendar-card-image h-64 w-full object-contain transition duration-500 hover:scale-105 sm:h-72"
+                      />
+                    </button>
+                    <div className="p-4 sm:p-5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]">
+                        Trending Gifts in 2027
+                      </p>
+                      <h3 className="mt-2 min-h-[3.5rem] font-display text-[1.35rem] leading-tight text-[#153b60]">
+                        {trendingWoodenCalendar.name}
+                      </h3>
+                      <p className="mt-2 w-fit rounded-full border border-[#D4E5F2] bg-[#EDF6FD] px-2 py-0.5 text-xs font-semibold text-[#315D7A]">
+                        12 × 6 inch
+                      </p>
+                      <p className="mt-3 text-lg font-semibold text-[#153b60]">
+                        From ₹{trendingWoodenCalendar.price.toLocaleString('en-IN')}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handlePersonalizeProduct(trendingWoodenCalendar)}
+                        className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#153b60] text-sm font-semibold text-white"
+                      >
+                        Personalize
+                      </button>
+                    </div>
+                  </article>
+                ) : null}
+                {trendingDoubleSideFrame ? (
+                  <article className="overflow-hidden rounded-[26px] border border-[#dce9f5] bg-white shadow-[0_18px_48px_rgba(21,59,96,0.07)]">
+                    <button
+                      type="button"
+                      onClick={() => handlePersonalizeProduct(trendingDoubleSideFrame)}
+                      className="block w-full overflow-hidden bg-white"
+                      aria-label="View Double Side Frame"
+                    >
+                      <img
+                        src={trendingDoubleSideFrame.image}
+                        alt="Double Side Frame with two photos"
+                        className="h-64 w-full object-cover transition duration-500 hover:scale-105 sm:h-72"
+                      />
+                    </button>
+                    <div className="p-4 sm:p-5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7792a9]">
+                        {trendingDoubleSideFrame.category}
+                      </p>
+                      <h3 className="mt-2 min-h-[3.5rem] font-display text-[1.35rem] leading-tight text-[#153b60]">
+                        {trendingDoubleSideFrame.name}
+                      </h3>
+                      <p className="mt-2 w-fit rounded-full border border-[#D4E5F2] bg-[#EDF6FD] px-2 py-0.5 text-xs font-semibold text-[#315D7A]">
+                        2 photos · 1 frame
+                      </p>
+                      <p className="mt-3 text-lg font-semibold text-[#153b60]">
+                        From ₹{trendingDoubleSideFrame.price.toLocaleString('en-IN')}
+                      </p>
+                      <label className="mt-3 block text-xs font-semibold text-[#315D7A]">
+                        Sizes
+                        <select
+                          value={trendingFrameSize}
+                          onChange={(event) => setTrendingFrameSize(event.target.value)}
+                          className="mt-2 min-h-11 w-full rounded-xl border border-[#D9E7EF] bg-white px-3 py-2 text-sm text-[#153b60]"
+                        >
+                          <option value="">Select a size</option>
+                          {trendingDoubleSideFrame.sizeOptions.map((option) => (
+                            <option key={option.label} value={option.label}>
+                              {option.label} · ₹{option.price.toLocaleString('en-IN')}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => handlePersonalizeProduct(trendingDoubleSideFrame)}
+                        className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#153b60] text-sm font-semibold text-white"
+                      >
+                        Personalize
+                      </button>
+                    </div>
+                  </article>
+                ) : null}
+                </div>
+                <button type="button" onClick={() => scrollTrendingCarousel(1)} aria-label="Next trending gifts" className="trending-gifts-arrow trending-gifts-arrow--right">›</button>
+              </div>
+            ) : null}
             <ShopByBudget
               selectedBudgetRange={selectedBudgetRange}
               onSelectBudget={(range) => {
+                if (range.id === 'under-99') {
+                  setSelectedCategory('All');
+                  setSelectedBudgetRange(null);
+                  navigate('/gifts-under-99');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  return;
+                }
+                if (range.id === '100-299') {
+                  setSelectedCategory('All');
+                  setSelectedBudgetRange(null);
+                  navigate('/gifts-100-to-299');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  return;
+                }
+                if (range.id === '300-599') {
+                  setSelectedCategory('All');
+                  setSelectedBudgetRange(null);
+                  navigate('/gifts-300-to-599');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  return;
+                }
                 setSelectedCategory('All');
                 setSelectedBudgetRange(range);
               }}
@@ -1681,8 +2050,9 @@ function HomePage() {
                 },
                 {
                   title: 'Return Gifts',
-                  description: 'Thank your guests with a thoughtful keepsake.',
+                  description: 'Thank your guests with thoughtful return gifts.',
                   buttonLabel: 'Shop return gifts',
+                  to: '/combos',
                   message: "Hi, I'm looking for return gifts for my guests.",
                   image: '/return-gifts-banner.png',
                   background: 'from-[#EAF7FC] via-[#F2F5FF] to-[#EFEAFF]',
@@ -1700,7 +2070,15 @@ function HomePage() {
                     <p className="mt-3 max-w-[19rem] text-sm leading-6 text-[#183B56] sm:mt-4 sm:text-base sm:leading-7">
                       {card.description}
                     </p>
-                    {whatsappNumber ? (
+                    {card.to ? (
+                      <Link
+                        to={card.to}
+                        className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-lg bg-[#183B56] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#087CC1] sm:mt-7 sm:px-6 sm:text-sm"
+                      >
+                        <ArrowRight size={17} className="shrink-0 text-[#80E5A3]" />
+                        {card.buttonLabel}
+                      </Link>
+                    ) : whatsappNumber ? (
                       <a
                         href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(card.message)}`}
                         target="_blank"

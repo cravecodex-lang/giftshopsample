@@ -17,3 +17,11 @@ test('customer login accounts use their own collection', () => {
 test('customer email addresses are normalized', () => {
   assert.equal(normalizeCustomerEmail('  CUSTOMER@Example.COM '), 'customer@example.com');
 });
+
+test('customer login accounts expose an account type', () => {
+  assert.deepEqual(
+    CustomerLogin.schema.path('accountType').enumValues,
+    ['wholesale', 'retailer'],
+  );
+  assert.equal(CustomerLogin.schema.path('accountType').options.default, 'retailer');
+});

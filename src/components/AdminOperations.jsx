@@ -257,7 +257,9 @@ function AdminOperations({ section, admin, onLogout }) {
                           <p>{item.name} × {item.quantity}</p>
                           {personalization && (
                             <div className="mt-1 space-y-1 rounded-lg bg-[#F8FAFB] p-2 text-xs text-[#526777]">
-                              {personalization.size && <p><span className="font-semibold">Size:</span> {personalization.size}</p>}
+                              {personalization.size && <p><span className="font-semibold">{personalization.sizeOptionLabel || 'Size'}:</span> {personalization.size}</p>}
+                              {personalization.lightOption && <p><span className="font-semibold">Lights:</span> {personalization.lightOption === 'on' ? 'On' : 'Off'}</p>}
+                              {personalization.color && <p><span className="font-semibold">Color:</span> {personalization.customColor || personalization.color}</p>}
                               {personalization.name && <p className="break-words"><span className="font-semibold">Personalization:</span> {personalization.name}</p>}
                               {personalization.message && <p className="break-words whitespace-pre-wrap"><span className="font-semibold">Gift message:</span> {personalization.message}</p>}
                               {personalization.fontStyle && <p>Font: {personalization.fontStyle}</p>}

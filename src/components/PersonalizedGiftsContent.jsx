@@ -17,11 +17,28 @@ const nameOnlyProductIds = new Set([
   'collection-name-jewellery',
   'personalized-judge-desk-clock',
   'doctor-coat-desk-organizer-clock-plaque',
+  'wood-name-board',
+  'calendar-pen-stand',
+  'customized-wallet',
+  'customized-women-wallet',
+  'customized-women-men-wallet',
+  'customized-womens-sling-bag',
+  'customized-wallet-with-keychain',
   'sling-bag-black',
   'sling-bag-brown',
   'sling-bag-green',
   'sling-bag-pink',
   'sling-bag-red',
+  'customised-wooden-pendrive-30gb',
+  'combo-steel-bottle-metal-key-pen',
+  'customised-metal-bracelet',
+  'customised-silicone-bracelet',
+  'customised-steel-qube-keychain',
+  'customised-ring',
+  'customised-farewell-diary',
+  'customised-farewell-pen',
+  'customised-farewell-friendship-book',
+  'customised-resin-keychain',
 ]);
 const photoAndOptionalTextProductIds = new Set([
   'collection-mobile-cover',
@@ -29,9 +46,17 @@ const photoAndOptionalTextProductIds = new Set([
   'collection-led-photo-lamp',
   'collection-moon-lamp',
   'best-seller-personalized-couple-eyes-photo-frame',
+  'customised-farewell-bow-card',
+  'customised-ice-stick-frame',
+  'customised-farewell-magazine',
+  'customised-farewell-pass',
+  'customised-farewell-bow-keychain-set',
+  'customised-farewell-folding-frame',
+  'customised-farewell-photo-cards',
 ]);
 const noPhotoProductIds = new Set([
   'best-seller-horse-figurine-gift-box',
+  'maroon-cream-farewell-cards',
   'sling-bag-black',
   'sling-bag-brown',
   'sling-bag-green',
@@ -46,7 +71,7 @@ const coupleEyesPhotoFrameId = 'best-seller-personalized-couple-eyes-photo-frame
 const maximumPhotoSize = 1024 * 1024;
 
 function ProductCustomizationOptions({ product, customization, setCustomization, orderActions }) {
-  const { quantity, photo, photoName, photoError, photos, photosError, name, size, giftWrap, giftMessageEnabled, giftMessage } = customization;
+  const { quantity, photo, photoName, photoError, photos, photosError, name, size, lightOption, color, colorOther, giftWrap, giftMessageEnabled, giftMessage } = customization;
   const photoInputId = `custom-product-photo-${product.id}`;
   const nameInputId = `custom-product-name-${product.id}`;
   const nameOnlyProduct = nameOnlyProductIds.has(product.id);
@@ -56,16 +81,26 @@ function ProductCustomizationOptions({ product, customization, setCustomization,
   const noPhotoProduct = noPhotoProductIds.has(product.id);
   const categoryOnlyProduct = categoryOnlyProducts.find((item) => item.id === product.id);
   const sizeOptions = categoryOnlyProduct?.sizeOptions ?? [];
+  const sizeOptionLabel = categoryOnlyProduct?.sizeOptionLabel || 'Size';
   const selectedSizeOption = sizeOptions.find((option) => option.label === size);
+  const lightOptions = categoryOnlyProduct?.lightOptions ?? [];
+  const selectedLightOption = lightOptions.find((option) => option.value === lightOption);
+  const colorOptions = categoryOnlyProduct?.colorOptions ?? [];
+  const selectedColorOption = colorOptions.find((option) => option.value === color);
   const requiredPhotoCount = product.id === coupleEyesPhotoFrameId ? 2 : 0;
   const customizationRequirementsMet = (requiredPhotoCount === 0 || photos.length === requiredPhotoCount)
     && (!categoryOnlyProductIds.has(product.id) || categoryOnlyProduct?.requiresPhoto === false || Boolean(photo))
     && (!sizeOptions.length || Boolean(selectedSizeOption))
+    && (!lightOptions.length || Boolean(selectedLightOption))
+    && (!colorOptions.length || Boolean(selectedColorOption))
+    && (!selectedColorOption?.customValue || Boolean(colorOther.trim()))
     && (!categoryOnlyProduct?.requiresText || Boolean(name.trim()));
   const whatsappMessage = [
     "Hi, I'd like to order this gift:",
     `Product: ${product.name}`,
-    selectedSizeOption && `Size: ${selectedSizeOption.label}`,
+    selectedSizeOption && `${sizeOptionLabel}: ${selectedSizeOption.label}`,
+    selectedLightOption && `Lights: ${selectedLightOption.label}`,
+    selectedColorOption && `Color: ${selectedColorOption.customValue ? colorOther.trim() : selectedColorOption.label}`,
     `Quantity: ${quantity}`,
     `Total: ${formatPrice(((selectedSizeOption?.price ?? product.price) + (giftWrap ? giftWrapFee : 0)) * quantity)}`,
     name.trim() && `Personalization: ${name.trim()}`,
@@ -173,19 +208,70 @@ function ProductCustomizationOptions({ product, customization, setCustomization,
 
       {sizeOptions.length > 0 && (
         <section className="rounded-2xl border border-[#D7E8F2] bg-[#F4F9FC] p-4">
-          <label htmlFor={`custom-product-size-${product.id}`} className="block text-sm font-semibold text-[#234B6B]">Sizes</label>
+          <label htmlFor={`custom-product-size-${product.id}`} className="block text-sm font-semibold text-[#234B6B]">
+            {sizeOptionLabel === 'Size' ? 'Sizes' : sizeOptionLabel}
+          </label>
           <select
             id={`custom-product-size-${product.id}`}
             value={size}
             onChange={(event) => updateCustomization({ size: event.target.value })}
             className="mt-3 min-h-11 w-full rounded-xl border border-[#D9E7EF] bg-white px-3 py-2.5 text-sm text-[#153B60] outline-none transition focus:border-[#4E9BC1]"
           >
-            <option value="">Select a size</option>
+            <option value="">Select a {sizeOptionLabel.toLowerCase()}</option>
             {sizeOptions.map((option) => (
               <option key={option.label} value={option.label}>{option.label} · {formatPrice(option.price)}</option>
             ))}
           </select>
-          {!size && <p className="mt-2 text-xs text-[#71869A]">Choose a size to continue. Includes stand.</p>}
+          {!size && <p className="mt-2 text-xs text-[#71869A]">Choose a {sizeOptionLabel.toLowerCase()} to continue.</p>}
+        </section>
+      )}
+
+      {lightOptions.length > 0 && (
+        <section className="rounded-2xl border border-[#D7E8F2] bg-[#F4F9FC] p-4">
+          <label htmlFor={`custom-product-lights-${product.id}`} className="block text-sm font-semibold text-[#234B6B]">Lights</label>
+          <select
+            id={`custom-product-lights-${product.id}`}
+            value={lightOption}
+            onChange={(event) => updateCustomization({ lightOption: event.target.value })}
+            className="mt-3 min-h-11 w-full rounded-xl border border-[#D9E7EF] bg-white px-3 py-2.5 text-sm text-[#153B60] outline-none transition focus:border-[#4E9BC1]"
+          >
+            <option value="">Choose lights on or off</option>
+            {lightOptions.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </section>
+      )}
+
+      {colorOptions.length > 0 && (
+        <section className="rounded-2xl border border-[#D7E8F2] bg-[#F4F9FC] p-4">
+          <label htmlFor={`custom-product-color-${product.id}`} className="block text-sm font-semibold text-[#234B6B]">Color</label>
+          <select
+            id={`custom-product-color-${product.id}`}
+            value={color}
+            onChange={(event) => updateCustomization({ color: event.target.value, colorOther: '', walletImageSide: 'front' })}
+            className="mt-3 min-h-11 w-full rounded-xl border border-[#D9E7EF] bg-white px-3 py-2.5 text-sm text-[#153B60] outline-none transition focus:border-[#4E9BC1]"
+          >
+            <option value="">Choose a color</option>
+            {colorOptions.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+          {selectedColorOption?.customValue && (
+            <label htmlFor={`custom-product-color-other-${product.id}`} className="mt-3 block text-sm font-medium text-[#234B6B]">
+              Enter your preferred colour
+              <input
+                id={`custom-product-color-other-${product.id}`}
+                type="text"
+                value={colorOther}
+                onChange={(event) => updateCustomization({ colorOther: event.target.value })}
+                maxLength={60}
+                required
+                placeholder="Type a colour"
+                className="mt-2 min-h-11 w-full rounded-xl border border-[#D9E7EF] bg-white px-3 py-2.5 text-sm text-[#153B60] outline-none transition placeholder:text-[#91A2AE] focus:border-[#4E9BC1]"
+              />
+            </label>
+          )}
         </section>
       )}
 
@@ -193,7 +279,8 @@ function ProductCustomizationOptions({ product, customization, setCustomization,
         <section className="rounded-2xl border border-[#D7E8F2] bg-[#F4F9FC] p-4">
           <label htmlFor={nameInputId} className="flex items-center gap-2 text-sm font-semibold text-[#234B6B]">
             <UserRound size={18} className="text-[#4E9BC1]" />
-            {categoryOnlyProduct?.requiresText ? 'Add text for the pen stand' : 'Enter a name to engrave'}
+            {categoryOnlyProduct?.nameInputLabel
+              || (categoryOnlyProduct?.requiresText ? 'Add text for the pen stand' : 'Enter a name to engrave')}
           </label>
           <input
             id={nameInputId}
@@ -201,7 +288,8 @@ function ProductCustomizationOptions({ product, customization, setCustomization,
             value={name}
             onChange={(event) => updateCustomization({ name: event.target.value })}
             maxLength={100}
-            placeholder={categoryOnlyProduct?.requiresText ? 'Enter the text you want engraved' : 'Type a name to personalize'}
+            placeholder={categoryOnlyProduct?.nameInputPlaceholder
+              || (categoryOnlyProduct?.requiresText ? 'Enter the text you want engraved' : 'Type a name to personalize')}
             className="mt-3 min-h-11 w-full rounded-xl border border-[#D9E7EF] bg-white px-3 py-2.5 text-sm text-[#153B60] outline-none transition placeholder:text-[#91A2AE] focus:border-[#4E9BC1]"
           />
           {categoryOnlyProduct?.requiresText && !name.trim() && (
@@ -387,13 +475,28 @@ function PersonalizedProductDetail({ product, frequentlyBought, onAddToBag, onBu
     photosError: '',
     name: '',
     size: '',
+    lightOption: '',
+    color: '',
+    colorOther: '',
+    walletImageSide: 'front',
     giftWrap: false,
     giftMessageEnabled: false,
     giftMessage: '',
   });
   const categoryOnlyProduct = categoryOnlyProducts.find((item) => item.id === product.id);
   const sizeOptions = categoryOnlyProduct?.sizeOptions ?? [];
+  const sizeOptionLabel = categoryOnlyProduct?.sizeOptionLabel || 'Size';
   const selectedSizeOption = sizeOptions.find((option) => option.label === customization.size);
+  const lightOptions = categoryOnlyProduct?.lightOptions ?? [];
+  const selectedLightOption = lightOptions.find((option) => option.value === customization.lightOption);
+  const colorOptions = categoryOnlyProduct?.colorOptions ?? [];
+  const selectedColorOption = colorOptions.find((option) => option.value === customization.color);
+  const walletImage = customization.walletImageSide === 'inside'
+    ? categoryOnlyProduct?.interiorImage || product.image
+    : selectedColorOption?.image || product.image;
+  const productPriceLabel = categoryOnlyProduct?.priceRange
+    ? `${formatPrice(categoryOnlyProduct.priceRange.min)}–${formatPrice(categoryOnlyProduct.priceRange.max)}`
+    : `${sizeOptions.length && !selectedSizeOption ? 'From ' : ''}${formatPrice(selectedSizeOption?.price ?? product.price)}`;
 
   const makeCartItem = () => {
     const uniqueId = globalThis.crypto?.randomUUID
@@ -406,9 +509,19 @@ function PersonalizedProductDetail({ product, frequentlyBought, onAddToBag, onBu
       baseProductId: product.id,
       price: (selectedSizeOption?.price ?? product.price) + (customization.giftWrap ? giftWrapFee : 0),
       quantity: customization.quantity,
+      image: selectedColorOption?.image || product.image,
       personalization: {
         photo: customization.photo,
-        ...(selectedSizeOption ? { size: selectedSizeOption.label } : {}),
+        ...(selectedSizeOption
+          ? { size: selectedSizeOption.label, sizeOptionLabel }
+          : {}),
+        ...(selectedLightOption ? { lightOption: selectedLightOption.value } : {}),
+        ...(selectedColorOption
+          ? {
+            color: selectedColorOption.value,
+            ...(selectedColorOption.customValue ? { customColor: customization.colorOther.trim() } : {}),
+          }
+          : {}),
         ...(multiplePhotoProductLimits.has(product.id) && customization.photos.length > 0
           ? { photos: customization.photos.map((selectedPhoto) => selectedPhoto.dataUrl) }
           : {}),
@@ -430,13 +543,38 @@ function PersonalizedProductDetail({ product, frequentlyBought, onAddToBag, onBu
     <section className="mx-auto max-w-7xl px-4 py-8 sm:py-12 lg:px-8">
       <Link to="/#featured-products" className="inline-flex items-center gap-2 text-sm font-semibold text-[#456B87] transition hover:text-[#153B60]"><ArrowLeft size={16} />Back to Our Collections</Link>
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="overflow-hidden rounded-[28px] bg-white shadow-[0_24px_70px_rgba(21,59,96,0.12)]">
-          <img src={product.image} alt={product.name} className="aspect-[4/3] w-full object-cover lg:aspect-[4/5]" />
+        <div className="relative overflow-hidden rounded-[28px] bg-white shadow-[0_24px_70px_rgba(21,59,96,0.12)]">
+          <img src={walletImage} alt={customization.walletImageSide === 'inside' ? `${product.name} inside` : `${selectedColorOption?.label || ''} ${product.name}`} className="aspect-[4/3] w-full object-cover lg:aspect-[4/5]" />
+          {categoryOnlyProduct?.interiorImage && (
+            <>
+              <button
+                type="button"
+                onClick={() => setCustomization((current) => ({ ...current, walletImageSide: 'front' }))}
+                disabled={customization.walletImageSide === 'front'}
+                aria-label="Show wallet front"
+                className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#183B56] shadow transition hover:bg-white disabled:opacity-40"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCustomization((current) => ({ ...current, walletImageSide: 'inside' }))}
+                disabled={customization.walletImageSide === 'inside'}
+                aria-label="Show wallet inside"
+                className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#183B56] shadow transition hover:bg-white disabled:opacity-40"
+              >
+                <ArrowRight size={20} />
+              </button>
+              <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-[#183B56] shadow">
+                {customization.walletImageSide === 'inside' ? 'Inside' : 'Front'}
+              </span>
+            </>
+          )}
         </div>
         <div>
           <h1 className="text-2xl leading-tight text-[#153B60] sm:text-3xl">{product.name}</h1>
           <div className="mt-5 flex items-center gap-3">
-            <span className="text-2xl font-semibold text-[#153B60]">{sizeOptions.length && !selectedSizeOption ? 'From ' : ''}{formatPrice(selectedSizeOption?.price ?? product.price)}</span>
+            <span className="text-2xl font-semibold text-[#153B60]">{productPriceLabel}</span>
             {product.originalPrice && <span className="text-sm text-[#8998A4] line-through">{formatPrice(product.originalPrice)}</span>}
           </div>
           {categoryOnlyProductIds.has(product.id) && (

@@ -49,6 +49,33 @@ const returnGiftOccasions = [
   'School Event',
 ];
 
+const under99Category = {
+  id: 'under-99',
+  title: 'Gifts under ₹99',
+  subtitle: 'Explore thoughtful gifts priced at ₹99 or less.',
+  min: 0,
+  max: 99,
+  productIds: [],
+};
+
+const gifts100To299Category = {
+  id: '100-299',
+  title: 'Gifts ₹100 – ₹299',
+  subtitle: 'Explore thoughtful gifts priced from ₹100 to ₹299.',
+  min: 100,
+  max: 299,
+  productIds: [],
+};
+
+const gifts300To599Category = {
+  id: '300-599',
+  title: 'Gifts ₹300 – ₹599',
+  subtitle: 'Explore thoughtful gifts priced from ₹300 to ₹599.',
+  min: 300,
+  max: 599,
+  productIds: [],
+};
+
 const categoryImageCards = [
   {
     id: '3d-crystal',
@@ -88,23 +115,57 @@ const categoryImageCards = [
     displayTitle: 'Wood Engravings',
     subtitle: 'Personalised wooden keepsakes, supplied with a stand.',
     image: '/Zip%20file/Zip%20file/Heart-Shaped%20Family%20Keepsake%20Plaque.webp',
-    productIds: ['personalized-wooden-portrait-plaque', 'wood-heart-family-plaque', 'wood-together-forever-plaque'],
+    productIds: [
+      'personalized-wooden-portrait-plaque',
+      'wood-heart-family-plaque',
+      'wood-together-forever-plaque',
+      'wood-oval-engraving',
+      'wood-heart-engraving',
+      'wood-joined-heart-engraving',
+      'wood-apple-shape',
+      'wood-zig-zag-engraving',
+      'wood-guitar-engraving',
+      'wood-name-board',
+      'wood-name-clock',
+      'wood-butterfly-engraving',
+      'wood-round-clock',
+      'wooden-calendar-engraving',
+      'wood-double-heart-engraving',
+      'magnetic-closure-journal-pen-loop',
+      'wood-leaf-carving-frame',
+      'wood-table-pen-stand',
+      'wood-triangle-pen-stand',
+      'wood-rectangle-keychain',
+      'wooden-acrylic-frame',
+    ],
   },
   {
     id: '3d-model-pen-stand',
     title: '3D Model Pen Stand',
     displayTitle: '3D Model Pen Stand',
-    subtitle: 'Personalised desk gifts with text only—no photo upload needed.',
+    subtitle: 'Wooden desk gifts with clocks, pen stands, and calendars.',
     image: '/Zip%20file/Zip%20file/Doctor%E2%80%99s%20Coat%20Desk%20Organizer%20and%20Clock%20Plaque.webp',
-    productIds: ['personalized-judge-desk-clock', 'doctor-coat-desk-organizer-clock-plaque'],
+    productIds: [
+      'personalized-judge-desk-clock',
+      'doctor-coat-desk-organizer-clock-plaque',
+      'clock-visiting-card-pen-stand',
+      'calendar-pen-stand',
+    ],
   },
   {
     id: 'sling-bag',
-    title: 'Sling Bag',
-    displayTitle: 'Sling Bag',
-    subtitle: 'Choose your favourite colour.',
-    image: '/Zip%20file/Zip%20file/White%20Zelvi%20Bag%20with%20Crystal%20Accents.webp',
+    title: 'Wallets and Sling Bags',
+    displayTitle: 'Wallets and Sling Bags',
+    subtitle: 'Everyday accessories in thoughtful designs.',
+    image: '/wallets-and-sling-bags.png',
     productIds: [
+      'customized-wallet',
+      'customized-women-wallet',
+      'customized-women-men-wallet',
+      'customized-womens-sling-bag',
+      'customized-wallet-with-keychain',
+      'women-photo-engraved-wallet',
+      'men-photo-engraved-wallet',
       'sling-bag-black',
       'sling-bag-brown',
       'sling-bag-green',
@@ -113,12 +174,26 @@ const categoryImageCards = [
     ],
   },
   {
-    id: 'silver-heart-locket',
-    title: 'Silver Heart Locket on Green Grass',
-    displayTitle: 'Heart Locket',
-    subtitle: 'A little keepsake made for two.',
-    image: '/Silver%20Heart%20Locket%20on%20Green%20Grass.png',
-    productIds: ['couple-story-frame'],
+    id: 'steel-products',
+    title: 'Steel Products',
+    displayTitle: 'Steel Products',
+    subtitle: 'Durable steel essentials for everyday use.',
+    image: '/steel-products.png',
+    productIds: [
+      'customised-temperature-bottle',
+      'customised-phone-stand',
+      'customised-wooden-pendrive-30gb',
+      'combo-steel-bottle-metal-key-pen',
+      'customised-metal-bracelet',
+      'customised-silicone-bracelet',
+      'plug-in-night-lamp',
+      'customised-metal-pendant',
+      'customised-envelope-pendant',
+      'customised-steel-qube-keychain',
+      'customised-rectangle-metal-keychain',
+      'customised-ring',
+      'personalised-vacuum-flask-set',
+    ],
   },
 ];
 
@@ -144,16 +219,21 @@ const navigationLinks = [
   { label: 'Home', to: '/' },
   { label: 'Categories', to: '/categories' },
   { label: 'Relationship', to: '/personalized?category=couple-gifts' },
-  { label: 'Farewell Gifts', to: '/categories?category=farewell-gifts#gift-categories' },
+  { label: 'Farewell Gifts', to: '/farewell-gifts' },
   { label: 'Hampers', to: '/categories?category=hampers#gift-categories' },
-  { label: 'Return Gifts', to: '/categories?category=return-gifts#gift-categories' },
+  { label: 'Return Gifts', to: '/combos' },
   { label: 'Contact Us', to: '/contact' },
 ];
 
-function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onBuyNow, onViewProduct, onCustomizeProduct, onZoomProduct, prefersReducedMotion, compact = false }) {
+function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onBuyNow, onViewProduct, onCustomizeProduct, onZoomProduct, prefersReducedMotion, compact = false, isFarewellPage = false }) {
   const isCategoryOnlyProduct = categoryOnlyProductIds.has(product.id);
   const categoryOnlyProduct = categoryOnlyProducts.find((item) => item.id === product.id);
+  const priceLabel = categoryOnlyProduct?.priceRange
+    ? `₹${categoryOnlyProduct.priceRange.min.toLocaleString('en-IN')}–₹${categoryOnlyProduct.priceRange.max.toLocaleString('en-IN')}`
+    : `${product.sizeOptions?.length || categoryOnlyProduct?.priceStartsFrom ? 'From ' : ''}₹${product.price.toLocaleString('en-IN')}`;
   const isDirectBuyProduct = categoryOnlyProduct?.directBuyNow === true;
+  const requiresColorSelection = Array.isArray(categoryOnlyProduct?.colorOptions)
+    && categoryOnlyProduct.colorOptions.length > 0;
   const [directBuyText, setDirectBuyText] = useState('');
   const imageFitClass = isCategoryOnlyProduct
     ? `${['crystal-keychain', '3d-crystal'].includes(categoryOnlyProduct?.categoryId) ? 'bg-black' : categoryOnlyProduct?.categoryId === 'sling-bag' ? 'bg-[#ead2ba]' : 'bg-white'} object-contain object-center`
@@ -163,7 +243,7 @@ function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onBu
       src={getProductImage(product)}
       alt={compact ? '' : product.name}
       loading="lazy"
-      className={`w-full transition duration-500 group-hover:scale-105 ${compact
+      className={`w-full transition duration-500 group-hover:scale-105 ${product.id === 'wooden-calendar-engraving' ? 'wooden-calendar-card-image' : ''} ${compact
         ? `h-24 ${categoryOnlyProduct?.categoryId === 'sling-bag' ? 'bg-[#ead2ba]' : 'bg-white'} object-contain object-center sm:h-72`
         : `h-64 ${imageFitClass} sm:h-72`}`}
     />
@@ -222,14 +302,24 @@ function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onBu
         )}
         <div className={compact ? 'mt-1 flex min-h-7 items-center justify-between gap-1 sm:mt-3 sm:justify-start sm:gap-3' : `mt-3 flex min-h-7 items-center gap-3 ${isCategoryOnlyProduct ? 'pt-3' : ''}`}>
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={compact ? 'text-xs font-semibold text-[#153b60] sm:text-lg' : 'text-lg font-semibold text-[#153b60]'}>{product.sizeOptions?.length ? 'From ' : ''}₹{product.price.toLocaleString('en-IN')}</span>
+            <span className={compact ? 'text-xs font-semibold text-[#153b60] sm:text-lg' : 'text-lg font-semibold text-[#153b60]'}>{priceLabel}</span>
             {product.originalPrice ? (
               <span className={compact ? 'text-[9px] text-[#8ba0b1] line-through sm:text-sm' : 'text-sm text-[#8ba0b1] line-through'}>₹{product.originalPrice.toLocaleString('en-IN')}</span>
             ) : null}
           </div>
           {compact && (
-            <button type="button" onClick={() => onAddToBag({ ...product, image: getProductImage(product) })} aria-label={`Add ${product.name} to bag`} title="Add to bag" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#153b60] text-white sm:hidden">
-              <ShoppingBag size={14} />
+            <button
+              type="button"
+              onClick={() => isFarewellPage
+                ? onCustomizeProduct(product)
+                : requiresColorSelection
+                  ? onCustomizeProduct(product)
+                  : onAddToBag({ ...product, image: getProductImage(product) })}
+              aria-label={isFarewellPage ? `Personalize ${product.name}` : requiresColorSelection ? `Choose a color for ${product.name}` : `Add ${product.name} to bag`}
+              title={isFarewellPage ? 'Personalize' : requiresColorSelection ? 'Choose a color' : 'Add to bag'}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#153b60] text-white sm:hidden"
+            >
+              {isFarewellPage ? <Sparkles size={14} /> : <ShoppingBag size={14} />}
             </button>
           )}
         </div>
@@ -285,17 +375,29 @@ function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToBag, onBu
               </>
             )
           ) : (
-            <button
-              type="button"
-              onClick={() => onViewProduct({ ...product, image: getProductImage(product) })}
-              aria-label={`View ${product.name}`}
-              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full border border-[#dce9f5] bg-[#f7fbff] px-3 text-xs font-semibold text-[#153b60] transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]"
-            >
-              <Eye size={15} />
-              View Product
-            </button>
+            isFarewellPage ? (
+              <button
+                type="button"
+                onClick={() => onCustomizeProduct(product)}
+                aria-label={`Personalize ${product.name}`}
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full bg-[#153b60] px-3 text-xs font-semibold text-white transition hover:bg-[#214d73] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#397FA3]"
+              >
+                <Sparkles size={15} />
+                Personalize
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onViewProduct({ ...product, image: getProductImage(product) })}
+                aria-label={`View ${product.name}`}
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full border border-[#dce9f5] bg-[#f7fbff] px-3 text-xs font-semibold text-[#153b60] transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]"
+              >
+                <Eye size={15} />
+                View Product
+              </button>
+            )
           )}
-          {!isCategoryOnlyProduct && (
+          {!isCategoryOnlyProduct && !isFarewellPage && (
             <button
               type="button"
               onClick={() => onAddToBag({ ...product, image: getProductImage(product) })}
@@ -340,13 +442,26 @@ function CategoriesPage({
   const prefersReducedMotion = useReducedMotion();
   const location = useLocation();
   const navigate = useNavigate();
+  const isFarewellPage = location.pathname === '/farewell-gifts';
+  const isComboPage = location.pathname === '/combos';
+  const isUnder99Page = location.pathname === '/gifts-under-99';
+  const is100To299Page = location.pathname === '/gifts-100-to-299';
+  const is300To599Page = location.pathname === '/gifts-300-to-599';
+  const budgetPageCategory = isUnder99Page
+    ? under99Category
+    : is100To299Page
+      ? gifts100To299Category
+      : is300To599Page
+        ? gifts300To599Category
+        : null;
+  const isBudgetPage = budgetPageCategory !== null;
   const carouselRef = useRef(null);
   const productSectionRef = useRef(null);
   const [zoomedProduct, setZoomedProduct] = useState(null);
-  const [selectedCategoryId, setSelectedCategoryId] = useState(categoryImageCards[0].id);
-  const [visibleCount, setVisibleCount] = useState(4);
+  const [selectedCategoryId, setSelectedCategoryId] = useState(
+    isFarewellPage ? 'farewell-gifts' : isComboPage ? 'return-gifts' : budgetPageCategory?.id ?? categoryImageCards[0].id,
+  );
   const [catalogProducts, setCatalogProducts] = useState(() => mergeCategoryCatalogProducts(initialProducts));
-  const [catalogError, setCatalogError] = useState('');
   const [hamperItemIds, setHamperItemIds] = useState([]);
   const [hamperPackaging, setHamperPackaging] = useState('Blue gift box');
   const [hamperCard, setHamperCard] = useState('Thank-you card');
@@ -374,12 +489,10 @@ function CategoriesPage({
         const catalog = await response.json();
         if (!Array.isArray(catalog.items)) throw new Error('The product catalog response was invalid.');
         setCatalogProducts(mergeCategoryCatalogProducts(catalog.items));
-        setCatalogError('');
       })
       .catch((error) => {
         if (error.name === 'AbortError') return;
         console.error('Product catalog request failed.', error);
-        setCatalogError('The live catalog is unavailable. Showing the saved products for now.');
       });
 
     return () => controller.abort();
@@ -387,6 +500,26 @@ function CategoriesPage({
 
   useEffect(() => {
     const categoryId = new URLSearchParams(location.search).get('category');
+    if (location.pathname === '/categories' && categoryId === 'farewell-gifts') {
+      navigate('/farewell-gifts', { replace: true });
+      return;
+    }
+    if (location.pathname === '/categories' && categoryId === 'return-gifts') {
+      navigate('/combos', { replace: true });
+      return;
+    }
+    if (isFarewellPage) {
+      setSelectedCategoryId('farewell-gifts');
+      return;
+    }
+    if (isComboPage) {
+      setSelectedCategoryId('return-gifts');
+      return;
+    }
+    if (isBudgetPage) {
+      setSelectedCategoryId(budgetPageCategory.id);
+      return;
+    }
     const productCategoryId = categoryId?.startsWith('product-category-')
       ? categoryId.slice('product-category-'.length)
       : '';
@@ -401,19 +534,32 @@ function CategoriesPage({
     )) {
       setSelectedCategoryId(categoryId);
     }
-  }, [homeCategories, location.search]);
+  }, [budgetPageCategory, homeCategories, isBudgetPage, isComboPage, isFarewellPage, location.pathname, location.search, navigate]);
 
   const selectedProductCategory = personalizedCategories.find(
     (category) => selectedCategoryId === `product-category-${category.id}`,
   );
-  const selectedCategory = selectedCategoryId === allPersonalizedCategory.id
-    ? allPersonalizedCategory
+  const selectedCategory = isBudgetPage
+    ? budgetPageCategory
+    : selectedCategoryId === allPersonalizedCategory.id
+      ? allPersonalizedCategory
     : selectedProductCategory
       ?? categoryImageCards.find((category) => category.id === selectedCategoryId)
     ?? homeCategories.find((category) => category.id === selectedCategoryId)
     ?? categoryImageCards[0];
   const isAnniversaryCategory = selectedCategoryId === 'anniversary';
   const categoryProducts = useMemo(() => {
+    if (isBudgetPage) {
+      return catalogProducts
+        .filter((product) => {
+          const startingPrice = product.priceRange?.min ?? product.price;
+          return startingPrice >= budgetPageCategory.min && startingPrice <= budgetPageCategory.max;
+        })
+        .sort((first, second) =>
+          (first.priceRange?.min ?? first.price) - (second.priceRange?.min ?? second.price),
+        );
+    }
+
     const allowedIds = selectedCategory?.productIds ?? [];
     const matches = catalogProducts.filter((product) => {
       if (selectedProductCategory?.id === 'mugs' && product.id === 'personalized-photo-mug') return false;
@@ -430,7 +576,7 @@ function CategoriesPage({
     const sourceOrder = new Map(matches.map((product, index) => [product.id, index]));
 
     return matches.sort((first, second) => {
-      if (selectedCategoryId === '3d-crystal') {
+      if (selectedCategoryId === '3d-crystal' || selectedCategoryId === 'farewell-gifts') {
         return allowedIds.indexOf(first.id) - allowedIds.indexOf(second.id);
       }
 
@@ -443,7 +589,7 @@ function CategoriesPage({
       return getPopularity(second) - getPopularity(first)
         || sourceOrder.get(first.id) - sourceOrder.get(second.id);
     });
-  }, [catalogProducts, selectedCategory, selectedCategoryId, selectedProductCategory]);
+  }, [budgetPageCategory, catalogProducts, isBudgetPage, selectedCategory, selectedCategoryId, selectedProductCategory]);
 
   const searchResults = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
@@ -511,8 +657,17 @@ function CategoriesPage({
   };
 
   const handleCategorySelect = (categoryId) => {
+    if (categoryId === 'farewell-gifts') {
+      navigate('/farewell-gifts');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (categoryId === 'return-gifts') {
+      navigate('/combos');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     setSelectedCategoryId(categoryId);
-    setVisibleCount(4);
     productSectionRef.current?.scrollIntoView({
       behavior: prefersReducedMotion ? 'auto' : 'smooth',
       block: 'start',
@@ -596,7 +751,7 @@ function CategoriesPage({
           <p className="sr-only">Make every celebration memorable with thoughtful and personalised gifts.</p>
         </div>
 
-        {!isAnniversaryCategory && (
+        {!isAnniversaryCategory && !isFarewellPage && !isComboPage && !isBudgetPage && (
         <>
         <section id="gift-categories" className="overflow-hidden bg-white py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-7xl px-4 lg:px-8">
@@ -666,9 +821,9 @@ function CategoriesPage({
         )}
 
         <section ref={productSectionRef} id="category-gifts" className="mx-auto max-w-7xl scroll-mt-28 px-4 py-12 sm:py-16 lg:px-8 lg:py-20">
-          {isAnniversaryCategory && (
+          {(isAnniversaryCategory || isFarewellPage || isComboPage || isBudgetPage) && (
             <div className="mb-4">
-              <Link to="/#categories" className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#d9e8f6] bg-white px-3 py-2 text-xs font-semibold text-[#456b87] transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]">
+              <Link to={isBudgetPage ? '/#featured-products' : isFarewellPage || isComboPage ? '/categories' : '/#categories'} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#d9e8f6] bg-white px-3 py-2 text-xs font-semibold text-[#456b87] transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]">
                 <ArrowLeft size={15} /> Back to Categories
               </Link>
             </div>
@@ -695,35 +850,6 @@ function CategoriesPage({
             </div>
             )}
           </div>
-
-          {catalogError ? (
-            <p role="status" className="mb-5 rounded-xl border border-[#E8D8B8] bg-[#FFF9EC] px-4 py-3 text-sm text-[#725B31]">
-              {catalogError}
-            </p>
-          ) : null}
-
-          {selectedCategoryId === 'farewell-gifts' ? (
-            <div className="mb-8 rounded-[26px] border border-[#D9E8F6] bg-white p-5 shadow-[0_14px_38px_rgba(21,59,96,0.06)] sm:p-7">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7B98B0]">A thoughtful goodbye</p>
-                  <h3 className="mt-2 font-display text-2xl text-[#153B60]">Farewell gifts for every next chapter</h3>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {farewellAudiences.map((audience) => (
-                      <span key={audience} className="rounded-full border border-[#D9E8F6] bg-[#F7FBFF] px-3 py-1.5 text-xs text-[#456B87]">{audience}</span>
-                    ))}
-                  </div>
-                </div>
-                <Link
-                  to="/contact"
-                  state={{ prefillSubject: 'Bulk gifting', prefillMessage: 'I would like to enquire about bulk farewell gifts.' }}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#153B60] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#214D73]"
-                >
-                  Bulk order enquiry
-                </Link>
-              </div>
-            </div>
-          ) : null}
 
           {selectedCategoryId === 'hampers' ? (
             <form onSubmit={handleHamperEnquiry} className="mb-8 rounded-[26px] border border-[#D9E8F6] bg-white p-5 shadow-[0_14px_38px_rgba(21,59,96,0.06)] sm:p-7">
@@ -795,8 +921,65 @@ function CategoriesPage({
             </form>
           ) : null}
 
+          {categoryProducts.length ? (
+            <>
+              <div className={`grid gap-3 sm:gap-5 ${isAnniversaryCategory ? 'grid-cols-2' : 'sm:grid-cols-2'} lg:grid-cols-3 xl:grid-cols-4`}>
+                {categoryProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    isWishlisted={wishlistIds.includes(product.id)}
+                    onToggleWishlist={onToggleWishlist}
+                    onAddToBag={onAddToBag}
+                    onBuyNow={onBuyNow}
+                    onViewProduct={isAnniversaryCategory ? onPersonalizeProduct : onViewProduct}
+                    isFarewellPage={isFarewellPage}
+                    onCustomizeProduct={(customProduct) => {
+                      navigate(`/personalized/${customProduct.id}`);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    onZoomProduct={setZoomedProduct}
+                    prefersReducedMotion={prefersReducedMotion}
+                    compact={isAnniversaryCategory}
+                  />
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="rounded-[30px] border border-dashed border-[#b9d9f5] bg-white px-6 py-14 text-center shadow-[0_18px_50px_rgba(21,59,96,0.05)]">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#edf6ff] text-[#153b60]">
+                <Sparkles size={22} />
+              </span>
+              <h3 className="mt-5 font-display text-2xl text-[#153b60]">A special gift is on its way</h3>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#69839a]">We are curating this gift collection. Please explore another category while we prepare something thoughtful.</p>
+            </div>
+          )}
+
+          {selectedCategoryId === 'farewell-gifts' ? (
+            <div className="mt-8 rounded-[26px] border border-[#D9E8F6] bg-white p-5 shadow-[0_14px_38px_rgba(21,59,96,0.06)] sm:p-7">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7B98B0]">A thoughtful goodbye</p>
+                  <h3 className="mt-2 font-display text-2xl text-[#153B60]">Farewell gifts for every next chapter</h3>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {farewellAudiences.map((audience) => (
+                      <span key={audience} className="rounded-full border border-[#D9E8F6] bg-[#F7FBFF] px-3 py-1.5 text-xs text-[#456B87]">{audience}</span>
+                    ))}
+                  </div>
+                </div>
+                <Link
+                  to="/contact"
+                  state={{ prefillSubject: 'Bulk gifting', prefillMessage: 'I would like to enquire about bulk farewell gifts.' }}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#153B60] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#214D73]"
+                >
+                  Bulk order enquiry
+                </Link>
+              </div>
+            </div>
+          ) : null}
+
           {selectedCategoryId === 'return-gifts' ? (
-            <div className="mb-8 rounded-[26px] border border-[#D9E8F6] bg-white p-5 shadow-[0_14px_38px_rgba(21,59,96,0.06)] sm:p-7">
+            <div className="mt-8 rounded-[26px] border border-[#D9E8F6] bg-white p-5 shadow-[0_14px_38px_rgba(21,59,96,0.06)] sm:p-7">
               <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7B98B0]">For every guest list</p>
@@ -820,46 +1003,6 @@ function CategoriesPage({
               </div>
             </div>
           ) : null}
-
-          {categoryProducts.length ? (
-            <>
-              <div className={`grid gap-3 sm:gap-5 ${isAnniversaryCategory ? 'grid-cols-2' : 'sm:grid-cols-2'} lg:grid-cols-3 xl:grid-cols-4`}>
-                {categoryProducts.slice(0, selectedCategoryId === 'anniversary' ? categoryProducts.length : visibleCount).map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    isWishlisted={wishlistIds.includes(product.id)}
-                    onToggleWishlist={onToggleWishlist}
-                    onAddToBag={onAddToBag}
-                    onBuyNow={onBuyNow}
-                    onViewProduct={isAnniversaryCategory ? onPersonalizeProduct : onViewProduct}
-                    onCustomizeProduct={(customProduct) => {
-                      navigate(`/personalized/${customProduct.id}`);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    onZoomProduct={setZoomedProduct}
-                    prefersReducedMotion={prefersReducedMotion}
-                    compact={isAnniversaryCategory}
-                  />
-                ))}
-              </div>
-              {selectedCategoryId !== 'anniversary' && visibleCount < categoryProducts.length ? (
-                <div className="mt-9 text-center">
-                  <button type="button" onClick={() => setVisibleCount((count) => count + 4)} className="rounded-full border border-[#153b60]/20 bg-white px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-[#153b60] shadow-sm transition hover:border-[#b9d9f5] hover:bg-[#edf6ff]">
-                    Load more gifts
-                  </button>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <div className="rounded-[30px] border border-dashed border-[#b9d9f5] bg-white px-6 py-14 text-center shadow-[0_18px_50px_rgba(21,59,96,0.05)]">
-              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#edf6ff] text-[#153b60]">
-                <Sparkles size={22} />
-              </span>
-              <h3 className="mt-5 font-display text-2xl text-[#153b60]">A special gift is on its way</h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#69839a]">We are curating this gift collection. Please explore another category while we prepare something thoughtful.</p>
-            </div>
-          )}
         </section>
       </main>
 

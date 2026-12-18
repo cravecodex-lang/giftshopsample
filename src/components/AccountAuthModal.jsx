@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, Sparkles, X } from 'lucide-react';
+import { Eye, EyeOff, Store, Warehouse, Sparkles, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { readJsonResponse } from '../data/readJsonResponse.js';
 
@@ -40,6 +40,7 @@ async function requestCustomerApi(url, options = {}) {
 
 function AccountAuthModal({ isOpen, onClose }) {
   const [mode, setMode] = useState('login');
+  const [accountType, setAccountType] = useState('retailer');
   const [customer, setCustomer] = useState(null);
   const [isCheckingSession, setIsCheckingSession] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -108,7 +109,7 @@ function AccountAuthModal({ isOpen, onClose }) {
             try {
               const result = await requestCustomerApi('/api/customer-auth/google', {
                 method: 'POST',
-                body: JSON.stringify({ credential }),
+                body: JSON.stringify({ credential, accountType }),
               });
               if (active) {
                 setCustomer(result.user);
@@ -143,7 +144,7 @@ function AccountAuthModal({ isOpen, onClose }) {
       active = false;
       googleButton?.replaceChildren();
     };
-  }, [customer, isCheckingSession, isOpen]);
+  }, [accountType, customer, isCheckingSession, isOpen]);
 
   if (!isOpen) return null;
 
@@ -156,6 +157,7 @@ function AccountAuthModal({ isOpen, onClose }) {
 
   const handleClose = () => {
     setMode('login');
+    setAccountType('retailer');
     setShowPassword(false);
     setShowConfirmationPassword(false);
     setGoogleSignInError('');
@@ -177,6 +179,7 @@ function AccountAuthModal({ isOpen, onClose }) {
     const body = {
       email: String(values.get('email') || '').trim(),
       password,
+      accountType,
     };
     if (mode === 'signup') {
       body.firstName = String(values.get('firstName') || '').trim();
@@ -264,6 +267,42 @@ function AccountAuthModal({ isOpen, onClose }) {
               ? 'Sign up to keep your favourite gifts close.'
               : 'Log in to continue to your account.'}
         </p>
+
+        {!customer && (
+          <fieldset className="mt-5">
+            <legend className="mb-2 text-center text-xs font-semibold uppercase tracking-[0.16em] text-[#71869A]">
+              Account type
+            </legend>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setAccountType('wholesale')}
+                aria-pressed={accountType === 'wholesale'}
+                className={`flex min-h-20 flex-col items-center justify-center rounded-2xl border px-3 py-3 text-sm font-semibold transition ${
+                  accountType === 'wholesale'
+                    ? 'border-[#153B60] bg-[#E8F2FA] text-[#153B60] shadow-[0_8px_20px_rgba(21,59,96,0.12)]'
+                    : 'border-[#CFDCE5] bg-white text-[#59758B] hover:border-[#91AEC1] hover:bg-[#F7FAFD]'
+                }`}
+              >
+                <Warehouse size={24} strokeWidth={1.8} />
+                <span className="mt-1.5">Wholesale</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAccountType('retailer')}
+                aria-pressed={accountType === 'retailer'}
+                className={`flex min-h-20 flex-col items-center justify-center rounded-2xl border px-3 py-3 text-sm font-semibold transition ${
+                  accountType === 'retailer'
+                    ? 'border-[#153B60] bg-[#E8F2FA] text-[#153B60] shadow-[0_8px_20px_rgba(21,59,96,0.12)]'
+                    : 'border-[#CFDCE5] bg-white text-[#59758B] hover:border-[#91AEC1] hover:bg-[#F7FAFD]'
+                }`}
+              >
+                <Store size={24} strokeWidth={1.8} />
+                <span className="mt-1.5">Retailer</span>
+              </button>
+            </div>
+          </fieldset>
+        )}
 
         {isCheckingSession ? (
           <p role="status" className="mt-6 rounded-lg bg-[#E8F2FA] px-3 py-3 text-center text-sm text-[#153B60]">

@@ -19,6 +19,11 @@ function StorefrontRoutes() {
   const showIntro = pathname !== '/contact' && pathname !== '/checkout';
   const showStorefront = pathname === '/'
     || pathname === '/categories'
+    || pathname === '/farewell-gifts'
+    || pathname === '/combos'
+    || pathname === '/gifts-under-99'
+    || pathname === '/gifts-100-to-299'
+    || pathname === '/gifts-300-to-599'
     || pathname === '/new-arrivals'
     || pathname === '/contact'
     || pathname === '/checkout'

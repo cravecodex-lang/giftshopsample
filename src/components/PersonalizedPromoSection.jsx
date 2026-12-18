@@ -12,6 +12,15 @@ const features = [
 function PersonalizedPromoSection({ product }) {
   const [activeTab, setActiveTab] = useState('Description');
   const tabs = ['Description', 'Additional Information', 'Reviews'];
+  const customizationOptions = Array.isArray(product.customizationOptions)
+    ? product.customizationOptions
+    : ['photo', 'message'];
+  const customizationSummary = [
+    customizationOptions.includes('photo') && 'Photo upload',
+    customizationOptions.includes('name') && 'Custom text',
+    customizationOptions.includes('message') && 'Gift message',
+    customizationOptions.includes('design') && 'Design choices',
+  ].filter(Boolean).join(' and ') || 'Personalized on request';
   const whatsappHref = contactConfig.whatsapp
     ? `https://wa.me/${contactConfig.whatsapp}?text=${encodeURIComponent('Hi, I need assistance with a personalized gift.')}`
     : '';
@@ -70,7 +79,8 @@ function PersonalizedPromoSection({ product }) {
                   <h3 className="mt-5 text-sm font-semibold text-[#183B56]">Product Highlights</h3>
                   <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-5 text-[#5D7383]">
                     <li>Personalized keepsake, made for meaningful moments</li>
-                    {product.id !== 'best-seller-horse-figurine-gift-box' && <li>Photo upload available for customization</li>}
+                    {customizationOptions.includes('photo') && <li>Photo upload available for customization</li>}
+                    {customizationOptions.includes('name') && <li>Custom text available for personalization</li>}
                     <li>Optional gift wrap and a heartfelt message</li>
                     <li>Thoughtfully packed for gifting</li>
                   </ul>
@@ -84,7 +94,7 @@ function PersonalizedPromoSection({ product }) {
                   </div>
                   <div className="flex flex-col gap-1 py-3 sm:flex-row sm:justify-between">
                     <dt className="font-semibold text-[#183B56]">Customization</dt>
-                    <dd className="text-[#5D7383]">Photo upload and gift message</dd>
+                    <dd className="text-[#5D7383]">{customizationSummary}</dd>
                   </div>
                   <div className="flex flex-col gap-1 py-3 sm:flex-row sm:justify-between">
                     <dt className="font-semibold text-[#183B56]">Gift wrap</dt>

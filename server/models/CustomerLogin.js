@@ -24,6 +24,11 @@ const customerLoginSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    accountType: {
+      type: String,
+      enum: ['wholesale', 'retailer'],
+      default: 'retailer',
+    },
     isActive: {
       type: Boolean,
       default: true,
