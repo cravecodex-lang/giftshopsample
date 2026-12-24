@@ -794,7 +794,17 @@ function PersonalizedGiftsContent({ onAddToBag, onBuyNow, wishlistIds, onToggleW
                 className="h-full overflow-hidden rounded-[20px] border border-[#E2EAF0] bg-white shadow-[0_12px_30px_rgba(21,59,96,0.06)] transition hover:-translate-y-1 hover:shadow-[0_16px_38px_rgba(21,59,96,0.12)]"
               >
                 <div className="aspect-[4/3] overflow-hidden bg-[#EAF2F8]">
-                  <img src={category.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  <img
+                    src={category.image}
+                    alt=""
+                    loading="lazy"
+                    onError={(event) => {
+                      if (event.currentTarget.dataset.fallbackApplied) return;
+                      event.currentTarget.dataset.fallbackApplied = 'true';
+                      event.currentTarget.src = '/gift-box-3d.png';
+                    }}
+                    className="h-full w-full object-cover"
+                  />
                 </div>
                 <div className="flex min-h-[52px] items-center p-3 sm:min-h-[60px] sm:p-4">
                   <span className="block text-xs font-semibold leading-4 text-[#153B60] sm:text-sm">{category.title}</span>

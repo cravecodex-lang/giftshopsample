@@ -17,6 +17,12 @@ const occasionSuggestions = [
   { title: 'Congratulations', image: '/gift-box-3d.png', query: 'personalized' },
 ];
 
+const setSearchImageFallback = (event) => {
+  if (event.currentTarget.dataset.fallbackApplied) return;
+  event.currentTarget.dataset.fallbackApplied = 'true';
+  event.currentTarget.src = '/gift-box-3d.png';
+};
+
 const SearchOverlay = ({ isOpen, query, setQuery, results, onClose, onQuickView, onPersonalize, onAddToBag }) => {
   const searchInputRef = useRef(null);
   const recipientTrackRef = useRef(null);
@@ -72,7 +78,7 @@ const SearchOverlay = ({ isOpen, query, setQuery, results, onClose, onQuickView,
                           className="w-28 shrink-0 text-center sm:w-[calc((100%-4rem)/5)]"
                         >
                           <span className="block h-20 overflow-hidden rounded-[14px] bg-[#F8EEF1] sm:h-24">
-                            <img src={suggestion.image} alt="" className="h-full w-full object-cover transition duration-300 hover:scale-105" />
+                            <img src={suggestion.image} alt="" onError={setSearchImageFallback} className="h-full w-full object-cover transition duration-300 hover:scale-105" />
                           </span>
                           <span className="mt-2 block text-sm font-medium text-[#273746]">{suggestion.title}</span>
                         </button>
@@ -99,7 +105,7 @@ const SearchOverlay = ({ isOpen, query, setQuery, results, onClose, onQuickView,
                         onClick={() => setQuery(suggestion.query)}
                         className="group relative aspect-[1.65] overflow-hidden rounded-[15px] text-left"
                       >
-                        <img src={suggestion.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                        <img src={suggestion.image} alt="" onError={setSearchImageFallback} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                         <span className="absolute inset-0 bg-gradient-to-b from-[#071B2D]/50 via-transparent to-[#071B2D]/10" />
                         <span className="absolute left-3 top-2 text-xs font-medium text-white drop-shadow sm:text-sm">{suggestion.title} ›</span>
                       </button>
@@ -115,7 +121,7 @@ const SearchOverlay = ({ isOpen, query, setQuery, results, onClose, onQuickView,
               <div className="space-y-3 pb-1">
                 {results.map((product) => (
                   <div key={product.id} className="flex flex-wrap items-center gap-3 rounded-[22px] border border-[#EDEFF3] bg-white p-2.5 sm:flex-nowrap sm:gap-4 sm:p-3">
-                    <img src={product.image} alt={product.name} className="h-16 w-16 rounded-xl object-cover sm:h-20 sm:w-20 sm:rounded-2xl" />
+                    <img src={product.image} alt={product.name} onError={setSearchImageFallback} className="h-16 w-16 rounded-xl object-cover sm:h-20 sm:w-20 sm:rounded-2xl" />
                     <div className="min-w-0 flex-1">
                       <p className="font-display text-lg leading-tight text-[#183B56] sm:text-2xl">{product.name}</p>
                       <p className="mt-1 text-sm text-[#5d7383]">From ₹{product.price.toLocaleString('en-IN')}</p>

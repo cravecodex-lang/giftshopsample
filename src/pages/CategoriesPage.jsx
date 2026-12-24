@@ -950,8 +950,14 @@ function CategoriesPage({
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#edf6ff] text-[#153b60]">
                 <Sparkles size={22} />
               </span>
-              <h3 className="mt-5 font-display text-2xl text-[#153b60]">A special gift is on its way</h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#69839a]">We are curating this gift collection. Please explore another category while we prepare something thoughtful.</p>
+              <h3 className="mt-5 font-display text-2xl text-[#153b60]">
+                {isBudgetPage ? 'No available gifts in this price range' : 'A special gift is on its way'}
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#69839a]">
+                {isBudgetPage
+                  ? 'Try another price range or browse all gifts. We only show products that are currently available.'
+                  : 'We are curating this gift collection. Please explore another category while we prepare something thoughtful.'}
+              </p>
             </div>
           )}
 
@@ -1040,7 +1046,7 @@ function CategoriesPage({
           </div>
         </div>
         <div className="border-t border-white/15 py-5">
-          <p className="text-center text-xs text-[#cfe0eb] sm:text-sm">© 2026 [YOUR GIFT SHOP NAME]. All rights reserved.</p>
+          <p className="text-center text-xs text-[#cfe0eb] sm:text-sm">© 2026 Lina&apos;s Mr &amp; Mrs Gifts. All rights reserved.</p>
         </div>
       </footer>
 

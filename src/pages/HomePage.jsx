@@ -1458,15 +1458,21 @@ function HomePage() {
             <span className="text-[#EAF7FF]">Luxury gifting for every celebration</span>
             <button
               type="button"
-              onClick={() => document.getElementById(
-                location.pathname === '/new-arrivals'
-                  ? 'new-arrivals-products'
-                  : location.pathname.startsWith('/relationship/')
-                    ? 'relationship-gifts'
-                    : location.pathname.startsWith('/personalized')
-                      ? 'personalized-products'
-                      : 'featured-products',
-              )?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              onClick={() => {
+                if (location.pathname === '/contact') {
+                  navigate('/#featured-products');
+                  return;
+                }
+                document.getElementById(
+                  location.pathname === '/new-arrivals'
+                    ? 'new-arrivals-products'
+                    : location.pathname.startsWith('/relationship/')
+                      ? 'relationship-gifts'
+                      : location.pathname.startsWith('/personalized')
+                        ? 'personalized-products'
+                        : 'featured-products',
+                )?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
               className="shrink-0 rounded-full border border-white/40 bg-white/10 px-2.5 py-1.5 text-[8px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-white hover:text-[#183B56] sm:px-3 sm:text-[9px] sm:tracking-[0.22em]"
             >
               Shop Now
@@ -1625,6 +1631,14 @@ function HomePage() {
               }
               if (categoryId === 'return-gifts') {
                 navigate('/combos');
+                return;
+              }
+              if (categoryId === 'hampers') {
+                navigate('/categories?category=hampers#category-gifts');
+                return;
+              }
+              if (['wedding', 'women', 'boys', 'kids'].includes(categoryId)) {
+                navigate(`/categories?category=${categoryId}#category-gifts`);
                 return;
               }
               setSelectedCategory(categoryId);
@@ -2249,7 +2263,9 @@ function HomePage() {
           </div>
         </div>
         <div className="border-t border-white/15 py-5">
-          <p className="text-center text-sm text-[#cfe0eb]">© 2026 [YOUR GIFT SHOP NAME]. All rights reserved.</p>
+          <p className="text-center text-sm text-[#cfe0eb]">
+            © 2026 {publicStoreSettings?.storeName || "Lina's Mr & Mrs Gifts"}. All rights reserved.
+          </p>
         </div>
       </footer>
 

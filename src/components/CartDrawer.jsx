@@ -11,7 +11,7 @@ const CartDrawer = ({ isOpen, items, onClose, onUpdateQuantity, onRemoveItem, on
         onClick={onClose}
       />
       <aside
-        className={`fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col bg-[#FFFCF7] shadow-[0_40px_80px_rgba(24,59,86,0.25)] transition-transform duration-300 ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed right-0 top-0 z-50 flex h-[100dvh] w-full max-w-[420px] flex-col bg-[#FFFCF7] shadow-[0_40px_80px_rgba(24,59,86,0.25)] transition-transform duration-300 ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
         aria-label="Shopping bag"
         aria-hidden={!isOpen}
       >

@@ -90,7 +90,16 @@ export function ProductPreview({ product, name, message, photo, fontStyle, desig
             </div>
           ) : (
             <div className={`relative w-full overflow-hidden rounded-[24px] bg-[#EEF2F3] shadow-[0_22px_35px_rgba(26,43,53,0.2)] ${isHero ? 'h-full max-w-none' : 'h-[270px] max-w-[300px]'}`}>
-              <img src={product.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              <img
+                src={product.image}
+                alt=""
+                onError={(event) => {
+                  if (event.currentTarget.dataset.fallbackApplied) return;
+                  event.currentTarget.dataset.fallbackApplied = 'true';
+                  event.currentTarget.src = '/Webp%20image/GIFTTT/GIFTTT/Ceramic%20Mug.webp';
+                }}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
               {photo && (
                 <div
                   className={`absolute z-10 overflow-hidden border-[3px] border-white/90 shadow-[0_8px_20px_rgba(10,35,55,0.28)] ${isCrystal ? 'left-[29%] top-[24%] h-[46%] w-[42%] rounded-[14%]' : 'left-[20%] top-[18%] h-[52%] w-[60%] rounded-[12%]'}`}

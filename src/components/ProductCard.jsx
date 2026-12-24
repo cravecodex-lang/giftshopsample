@@ -29,6 +29,11 @@ const ProductCard = ({
           <button type="button" onClick={() => onViewProduct(product)} className="block w-full text-left">
             <img
               src={product.image}
+              onError={(event) => {
+                if (event.currentTarget.dataset.fallbackApplied) return;
+                event.currentTarget.dataset.fallbackApplied = 'true';
+                event.currentTarget.src = '/gift-box-3d.png';
+              }}
               alt={product.name}
               className={isCatalogStyle
                 ? 'aspect-square w-full object-cover transition duration-500 group-hover:scale-[1.03]'

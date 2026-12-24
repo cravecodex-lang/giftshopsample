@@ -428,7 +428,7 @@ function AccountAuthModal({ isOpen, onClose }) {
             </div>
 
             <div className="mt-3 flex min-h-10 justify-center">
-              <div ref={googleButtonRef} />
+              <div ref={googleButtonRef} className="w-full [&>div]:mx-auto" />
               {isLoadingGoogle && <p role="status" className="py-2 text-xs text-[#71869A]">Loading Google sign-in…</p>}
             </div>
             {googleSignInError && (

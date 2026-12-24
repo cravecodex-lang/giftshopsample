@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Gift, ShoppingBag, Sparkles } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, Gift, ShoppingBag, Sparkles } from 'lucide-react';
 import './ProductCatalogue.css';
 
 const formatPrice = (price) => `₹${price.toLocaleString('en-IN')}`;
@@ -336,7 +336,8 @@ function ProductCatalogue({ products, onAddToBag, onPersonalize }) {
           disabled={bookState !== 'open' || isAtStart || !!flip}
           aria-label="Previous page"
         >
-          ← Previous
+          <ChevronLeft size={15} aria-hidden="true" />
+          Previous
         </button>
         <span className="catalogue__page-count" aria-live="polite">{pageLabel}</span>
         <button
@@ -346,7 +347,8 @@ function ProductCatalogue({ products, onAddToBag, onPersonalize }) {
           disabled={isBookBusy || (bookState === 'open' && !!flip)}
           aria-label={bookState === 'closed' ? 'Open catalogue' : isAtEnd ? 'Explore gifts and close catalogue' : 'Next page'}
         >
-          {bookState === 'closed' ? 'Open Book →' : isAtEnd ? 'Explore Gifts' : 'Next →'}
+          {bookState === 'closed' ? 'Open Book' : isAtEnd ? 'Explore Gifts' : 'Next'}
+          {bookState !== 'closed' && !isAtEnd ? <ChevronRight size={15} aria-hidden="true" /> : null}
         </button>
       </div>
     </div>

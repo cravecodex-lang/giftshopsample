@@ -181,6 +181,12 @@
   transition: background 180ms ease, transform 180ms ease;
 }
 
+.catalogue-book__front-cover:hover .catalogue-book__cover-open {
+  background: #e7cd99;
+  color: #0b2b45;
+  transform: translateY(-2px);
+}
+
 .catalogue-book__cover-sparkle {
   position: absolute;
   right: 12%;
@@ -589,6 +595,10 @@
 }
 
 .catalogue__nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border: 1px solid rgba(24, 59, 86, 0.18);
   background: rgba(255, 255, 255, 0.78);
   border-radius: 999px;

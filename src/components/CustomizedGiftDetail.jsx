@@ -68,6 +68,11 @@ function CustomizedGiftDetail({ product, onClose }) {
               <div className="pointer-events-none absolute bottom-0 left-1/2 h-[48vw] max-h-[440px] w-[75vw] max-w-[720px] -translate-x-1/2 rounded-[50%] bg-[#efcbbb]/35 blur-3xl" />
               <motion.img
                 src={product.image}
+                onError={(event) => {
+                  if (event.currentTarget.dataset.fallbackApplied) return;
+                  event.currentTarget.dataset.fallbackApplied = 'true';
+                  event.currentTarget.src = '/gift-box-3d.png';
+                }}
                 alt={product.title}
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 28, scale: 0.94 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}

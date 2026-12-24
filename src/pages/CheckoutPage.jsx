@@ -301,7 +301,7 @@ function CheckoutPage({ items, onOrderPlaced }) {
     <main className="min-h-screen bg-[#F5F9FC] px-4 py-6 text-[#183B56] sm:px-6 sm:py-10">
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E3EDF4] pb-5">
-          <Logo />
+          <Logo darkText />
           <button type="button" onClick={() => navigate('/')} className="inline-flex items-center gap-2 text-sm font-medium text-[#5d7383] transition hover:text-[#183B56]">
             <ArrowLeft size={16} />
             Back to shop

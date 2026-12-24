@@ -12,7 +12,16 @@ const QuickViewModal = ({ product, onClose, onAddToBag, onCustomizeProduct }) =>
           <X size={18} />
         </button>
         <div className="grid md:grid-cols-2">
-          <img src={product.image} alt={product.name} className="h-56 w-full object-cover sm:h-72 md:h-full md:min-h-[360px]" />
+          <img
+            src={product.image}
+            alt={product.name}
+            onError={(event) => {
+              if (event.currentTarget.dataset.fallbackApplied) return;
+              event.currentTarget.dataset.fallbackApplied = 'true';
+              event.currentTarget.src = '/gift-box-3d.png';
+            }}
+            className="h-56 w-full object-cover sm:h-72 md:h-full md:min-h-[360px]"
+          />
           <div className="p-5 sm:p-6 md:p-10">
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5d7383]">{product.category}</p>
             <h3 className="mt-3 font-display text-3xl text-[#183B56] sm:text-4xl">{product.name}</h3>
